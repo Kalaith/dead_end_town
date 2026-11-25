@@ -5,6 +5,7 @@ const Facility = preload("res://scripts/sim/facility.gd")
 const Restoration = preload("res://scripts/sim/restoration.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 const Combat = preload("res://scripts/sim/combat.gd")
+const SliceObjective = preload("res://scripts/sim/slice_objective.gd")
 
 
 static func initial() -> Dictionary:
@@ -23,6 +24,12 @@ static func worker(world: RefCounted, id: String) -> String:
 	return Restoration.executor(world, "garden") if id == "garden" else Greenhouse.executor(world)
 
 
+## The garden still owes this area's readiness harvest (`slice.harvest_food`), so it keeps
+## growing past the larder's target until that much has been delivered.
+static func owed(world: RefCounted, id: String) -> bool:
+	return id == "garden" and SliceObjective._wants(world, "garden") and int(world.provisions.harvested) < int(world.catalog.slice.harvest_food)
+
+
 static func reason(world: RefCounted, id: String) -> String:
 	if not done(world, id):
 		return "Restore beds first"
@@ -34,13 +41,13 @@ static func reason(world: RefCounted, id: String) -> String:
 		return "Secure home route"
 	if worker(world, id).is_empty():
 		return "Need grower at site"
-	if world.growing[id]:
+	if world.growing[id] and not owed(world, id):
 		return "Food target reached"
 	return ""
 
 
 static func needed(world: RefCounted, id: String) -> bool:
-	return done(world, id) and not world.growing[id] and world.food < target(world)
+	return done(world, id) and ((not world.growing[id] and world.food < target(world)) or owed(world, id))
 
 
 static func step(world: RefCounted, dt: float) -> void:

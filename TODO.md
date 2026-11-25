@@ -16,23 +16,16 @@ Keep separate results for preparation, combat and travel in
   and Continue. Record the executable hash, restored area and startup or exit errors in
   `docs/PROGRESS.md`.
 
-## Bugs found by the ending bot (26 November 2026, see PROGRESS)
+## Readiness the ending bot still cannot reach (26 November 2026, see PROGRESS)
 
-- [ ] **The suburb's harvest goal cannot be met with a full larder.** Readiness asks
-  for 4 food delivered from the garden, but `food_growing.gd` stops growing once
-  the larder reaches its target (two meals plus a buffer). On seeds 1-3 the larder
-  held 11 of a 10 target when the beds were done, so 0 food was ever delivered.
-  Make the goal reachable (count the target reached, or let the readiness goal
-  grow regardless) and rerun the bot.
-- [ ] **The suburb workshop's armour approval is refused** with "Need materials or
-  space on the work board" on seeds 1-3 after the workshop is restored. Find which
-  (materials or board space) and whether a player could free it in the suburb.
-- [ ] **The office's `car_park` never joins home**: `security_car_park` stays an
-  uncontrolled yard on every seed. Find whether the bot is missing a lot to take or
-  the link cannot be made, and fix the bot or the area.
-- [ ] **Seed 2 stalls in the office** after giving up on opening the `home` gate:
-  stuck at (1779, 492), 1,615 px from the boss, once the suburb ran longer. Find
-  whether the boss is unreachable from there in play or only to the bot.
+- [ ] **The office ends with the team down at home.** On seeds 1-3 the office is
+  connected and prepared, but readiness asks to "Recover the downed team at home
+  before the watch". Find who goes down and why, then teach the bot the recovery a
+  player would do (or fix the cause if a survivor should not fall there).
+- [ ] **The works' `parts_store` never joins home**: `parts_store_crossing` stays an
+  uncontrolled yard on seeds 1-3, and the bot gives up on the `gatehouse_yard_office`
+  passage ("Secure both yards and clear the passage"). Find whether the bot is
+  missing a lot to take or the link cannot be made.
 
 ## Rules that still hold
 

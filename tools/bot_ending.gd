@@ -23,6 +23,8 @@ const SliceObjective = preload("res://scripts/sim/slice_objective.gd")
 const Neighbourhood = preload("res://scripts/sim/neighbourhood.gd")
 const Equipment = preload("res://scripts/sim/equipment.gd")
 const FoodGrowing = preload("res://scripts/sim/food_growing.gd")
+const WorkOrders = preload("res://scripts/sim/work_orders.gd")
+const WorkRecipes = preload("res://scripts/sim/work_recipes.gd")
 ## Simulated seconds an area may spend connecting its yards before the bot goes for the boss anyway.
 const CONNECT_SECONDS: float = 600.0
 ## Simulated seconds an area may spend preparing (garden, workshop, equipment) before the bot goes for the boss anyway.
@@ -214,6 +216,43 @@ func _prepare_step(world: RefCounted, skipped: Array = []) -> Dictionary:
 
 
 func _prepare_steps(world: RefCounted) -> Array[Dictionary]:
+	var steps: Array[Dictionary] = _prepare_wants(world)
+	# A wanted approval the stores cannot pay for: search an unlisted porch for materials first, as a player would.
+	for step: Dictionary in steps:
+		var label: String = str(step.label)
+		if label.begins_with("approve ") and int(world.materials) < _cost(world, label.trim_prefix("approve ")):
+			var scavenge: Dictionary = _scavenge_step(world)
+			if not scavenge.is_empty():
+				steps.insert(0, scavenge)
+			break
+	return steps
+
+
+func _cost(world: RefCounted, recipe: String) -> int:
+	return int(WorkRecipes.recipe(world.catalog, recipe).inputs.get("materials", 0))
+
+
+## The nearest unsearched porch outside the listed lots that holds materials: clear its yard, then search it (E).
+func _scavenge_step(world: RefCounted) -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance: float = INF
+	for p: Dictionary in world.catalog.properties:
+		if p.id in world.catalog.objective.reclaim or not p.get("available", true) or world.properties[p.id].looted or int(p.get("search", {}).get("materials", 0)) <= 0:
+			continue
+		var site: Vector2 = Routes.point(p.site)
+		var distance: float = world.player.pos.distance_to(site)
+		if distance < best_distance:
+			best_distance = distance
+			best = p
+	if best.is_empty():
+		return {}
+	if world.remaining(best.id) > 0:
+		return {"label": "clear " + str(best.id) + " for materials", "pos": _nearest_in(world, Routes.rectangle(best.rect)), "act": false}
+	var porch: Vector2 = Routes.point(best.site)
+	return {"label": "search " + str(best.id) + " for materials", "pos": porch, "act": world.player.pos.distance_to(porch) < 60.0}
+
+
+func _prepare_wants(world: RefCounted) -> Array[Dictionary]:
 	var steps: Array[Dictionary] = []
 	if SliceObjective._wants(world, "garden"):
 		var garden: Vector2 = Routes.point(world.definition("garden").site)
@@ -287,6 +326,9 @@ func _blocker(world: RefCounted, unmet: String, skipped: Array) -> String:
 		if "tend garden" in gave_up:
 			# Growing pauses once the larder reaches its target, whoever stands at the beds.
 			why = " (larder %d of the %d target, %d delivered)" % [int(world.food), FoodGrowing.target(world), int(world.provisions.harvested)]
+		if gave_up.any(func(label: String) -> bool: return label.begins_with("approve ")):
+			var pending: int = world.orders.sites.values().filter(func(order: Dictionary) -> bool: return order.kind != "production" and WorkOrders.pending(order)).size()
+			why += " (materials %d; work board %d of %d)" % [int(world.materials), pending, int(world.catalog.work.pending_limit)]
 		return "gave up on " + ", ".join(gave_up) + why
 	if not labels.is_empty():
 		return "next: " + str(labels[0])

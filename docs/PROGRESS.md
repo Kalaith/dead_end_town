@@ -483,3 +483,10 @@ Still needing development (second look, most important first):
   No recoveries on any seed. The garden beds and the workshop are now built in the suburb on every seed; readiness never passes there (see TODO, Bugs).
 - Seed 2 now fails: the longer suburb (459 s against 268 s before) leaves the office in a state where the bot gives up opening the `home` gate and then stalls at (1779, 492), 1,615 px from the boss. Seeds 1 and 3 still reach the ending.
 
+## 26 November 2026: the suburb's readiness can be met
+
+- **Harvest goal fixed.** The garden stopped growing once the larder reached its target (two meals plus a buffer), so with a full larder the suburb's readiness ("deliver 4 food") could never be met: on seeds 1-3 the larder held 11 of 10 and nothing was delivered. `food_growing.gd` now keeps the garden growing past the target while the area still owes `slice.harvest_food` (`FoodGrowing.owed`; jobs see it through `needed`). `tools/Check.ps1`: all checks pass.
+- **Bot scavenges for materials.** The armour (12 materials) was refused with 6 in store: the suburb's listed lots hold no materials, while its other porches hold 192. When a wanted approval cannot be paid for, the bot now clears and searches the nearest unsearched porch that has materials, as a player would. This was a gap in the bot, not the game.
+- Seeds 1-3 all reach the ending with readiness met in the suburb (prepare / boss / exit: 329/83/3, 384/79/3, 346/73/4 s). The office is connected and prepared on every seed and then asks to recover the downed team at home; the works still cannot join `parts_store` (`parts_store_crossing`, uncontrolled yard). Both are in TODO.
+- The office's `car_park` blocker and the seed 2 office stall recorded earlier today no longer reproduce now that the suburb plays out differently; neither was explained.
+
