@@ -463,3 +463,23 @@ Still needing development (second look, most important first):
 
 - A fresh `.\publish.ps1 -BuildOnly` web build ran in Chrome, inside a same-origin iframe, because the Chrome window was maximised and ignored resizing. At 1000x600 and 800x480 the layout shrinks to its 1280x720 minimum and fits, with the scroll bar on the pause menu. Live resizes to 1500x820 and back are followed. A 1920x1080 frame (this screen's full-screen size) is one layout unit per pixel, menu centred, pause button top-right. No console errors.
 - Not done: the actual full-screen switch. Help > Settings > Full screen turns the toggle on but Chrome refuses `requestFullscreen` from an automated click ("not granted"; a hand-written request on the same click was refused too), so it needs a person.
+
+## 26 November 2026: the ending bot prepares and reports readiness before each boss
+
+- Once every listed lot is safely joined, `tools/bot_ending.gd` now prepares for up to 15 simulated minutes: it approves, builds and tends the garden beds for the area's harvest, approves and restores the workshop and then its armour, and deploys a recovered weapon, iron armour and a shield on the player at the bench (as F's loadouts would). Before each boss it prints the first unmet readiness condition, what blocks it (the lot and the passage or crossing with its link reason, or the preparing steps given up on) and the time spent preparing; at the end one row per area gives seconds preparing / fighting the boss / reaching the exit, with that area's heals and recoveries.
+- Seeds 1-3 (default top-ups):
+
+| Seed | Area | Prepare / boss / exit (s) | Heals | First unmet before the boss | Blocking |
+| --- | --- | --- | --- | --- | --- |
+| 1 | suburb | 301 / 60 / 2 | 64 | Tend the garden and deliver 4 food (0 delivered) | larder 11 of its 10 target; armour approval refused |
+| 1 | office | 336 / 56 / 1 | 12 | Connect every yard to home | `car_park` via `security_car_park` (uncontrolled yard) |
+| 1 | industrial | 396 / 132 / 23 | 6 | Connect every yard to home | `parts_store` via `parts_store_crossing` (uncontrolled yard) |
+| 2 | suburb | 377 / 79 / 2 | 68 | as seed 1 | as seed 1 |
+| 2 | office | 306 / - / - | 68 | Connect every yard to home | `car_park` via `security_car_park`; then the run stalls (below) |
+| 3 | suburb | 310 / 65 / 1 | 51 | as seed 1 | as seed 1 |
+| 3 | office | 331 / 55 / 1 | 12 | Connect every yard to home | `car_park` via `security_car_park` |
+| 3 | industrial | 396 / 132 / 23 | 6 | Connect every yard to home | `parts_store` via `parts_store_crossing` |
+
+  No recoveries on any seed. The garden beds and the workshop are now built in the suburb on every seed; readiness never passes there (see TODO, Bugs).
+- Seed 2 now fails: the longer suburb (459 s against 268 s before) leaves the office in a state where the bot gives up opening the `home` gate and then stalls at (1779, 492), 1,615 px from the boss. Seeds 1 and 3 still reach the ending.
+

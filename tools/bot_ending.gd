@@ -3,6 +3,11 @@ extends SceneTree
 ## area's `objective.reclaim` lots (clear the yard, search the porch, claim it), then fights its way to the boss,
 ## kills it, takes the exit and travels on, until the last exit ends the campaign (--rush skips the reclaim). It fails
 ## on a stall (no progress toward the current objective), an unreachable boss or exit, or running out of time.
+## Once every listed lot is safely connected it also prepares: it approves and works the garden beds and tends them
+## for the area's harvest, then restores the workshop and its armour and deploys the recovered weapon, iron armour and
+## shield on the player at the bench. Before each boss it prints a readiness line (the first unmet condition, the lot
+## or passage blocking it, and the time spent preparing), and at the end one row per area with the time spent
+## preparing, fighting and travelling, and the heals and recoveries there.
 ## It finds blockers before a human playtest; it does not judge balance. By default it tops the player's health
 ## up and recovers from defeat (counted in the report); pass --fair to stop at the first defeat instead.
 ## Run: Godot --headless --path . --script res://tools/bot_ending.gd [-- --seeds=1,2,3] [--fair] [--trace] [--rush]
@@ -16,8 +21,12 @@ const Defeat = preload("res://scripts/sim/defeat.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 const SliceObjective = preload("res://scripts/sim/slice_objective.gd")
 const Neighbourhood = preload("res://scripts/sim/neighbourhood.gd")
+const Equipment = preload("res://scripts/sim/equipment.gd")
+const FoodGrowing = preload("res://scripts/sim/food_growing.gd")
 ## Simulated seconds an area may spend connecting its yards before the bot goes for the boss anyway.
 const CONNECT_SECONDS: float = 600.0
+## Simulated seconds an area may spend preparing (garden, workshop, equipment) before the bot goes for the boss anyway.
+const PREPARE_SECONDS: float = 900.0
 ## A connecting step that makes no progress this long is reported and skipped.
 const GIVE_UP_SECONDS: float = 60.0
 const STEP: float = 0.1
@@ -56,14 +65,16 @@ func _run(value: int) -> void:
 	var world: RefCounted = World.new(data)
 	world.roam_rng.seed = value
 	var saves: RefCounted = _saves(data)
-	var report: Dictionary = {"heals": 0, "recoveries": 0, "lowest": float(world.balance.player_health)}
+	var report: Dictionary = {"heals": 0, "recoveries": 0, "lowest": float(world.balance.player_health), "areas": []}
 	while true:
 		var outcome: String = _play_area(world, report)
 		if outcome == "ended":
 			print("pass  seed %d reaches the ending (%s)" % [value, _summary(report)])
+			_print_areas(value, report)
 			return
 		if outcome != "travel":
 			_fail("seed %d in %s: %s (%s)" % [value, world.area, outcome, _summary(report)])
+			_print_areas(value, report)
 			return
 		var next: Dictionary = Catalog.read(world.travel_requested)
 		var arrived: RefCounted = AreaTravel.travel(world, saves, next)
@@ -84,14 +95,18 @@ func _saves(data: Dictionary) -> RefCounted:
 ## Plays one area until it asks to travel ("travel"), ends the campaign ("ended") or fails (the reason).
 func _play_area(world: RefCounted, report: Dictionary) -> String:
 	var limit: float = world.elapsed + AREA_MINUTES * 60.0
+	var row: Dictionary = {"area": world.area, "start": world.elapsed, "ready": -1.0, "boss_down": -1.0, "heals": report.heals, "recoveries": report.recoveries, "unmet": "", "blocker": ""}
+	report.areas.append(row)
 	var best: float = INF
 	var since_progress: float = 0.0
 	var objective: String = ""
-	var last_work: float = _work_done(world)
+	var last_work: float = _work_done(world) + float(world.provisions.harvested) + float(world.harvest)
 	while world.elapsed < limit:
 		if world.campaign_ended:
+			_close_row(world, row, report)
 			return "ended"
 		if world.travel_requested != "":
+			_close_row(world, row, report)
 			return "travel"
 		if world.defeat_pending or float(world.player.hp) <= 0:
 			if fair:
@@ -104,6 +119,8 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 			report.heals += 1
 		var boss: Dictionary = Boss.find(world)
 		var alive: bool = not boss.is_empty() and float(boss.hp) > 0
+		if not alive and float(row.boss_down) < 0.0 and float(row.ready) >= 0.0:
+			row.boss_down = world.elapsed
 		var target: Vector2 = boss.pos if alive else Boss.exit_rect(world.catalog).get_center()
 		var label: String = "boss" if alive else "exit"
 		var step: Dictionary = {} if rush else _reclaim_step(world)
@@ -120,14 +137,28 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 					print("      %s: gave up on %s at %s (last note: %s)" % [world.area, step.label, str(world.player.pos.round()), str(world.messages.back()) if not world.messages.is_empty() else ""])
 					since_progress = 0.0
 					step = _connect_step(world, report.skipped)
+			if step.is_empty() and _all_connected(world):
+				if not report.has("prepare_" + world.area):
+					report["prepare_" + world.area] = world.elapsed
+				if world.elapsed - float(report["prepare_" + world.area]) < PREPARE_SECONDS:
+					step = _prepare_step(world, report.get("skipped", []))
+					if not step.is_empty() and since_progress > GIVE_UP_SECONDS:
+						if not report.has("skipped"):
+							report.skipped = []
+						report.skipped.append(str(step.label))
+						print("      %s: gave up on %s at %s (last note: %s)" % [world.area, step.label, str(world.player.pos.round()), str(world.messages.back()) if not world.messages.is_empty() else ""])
+						since_progress = 0.0
+						step = _prepare_step(world, report.skipped)
 		world.working = false
 		if not step.is_empty():
 			target = step.pos
 			label = step.label
 		elif not rush and not report.has("ready_" + world.area):
 			report["ready_" + world.area] = true
-			var unmet: String = SliceObjective.readiness(world)
-			print("      %s reclaimed at %ds%s" % [world.area, int(world.elapsed), (", still unmet: " + unmet) if not unmet.is_empty() else ", readiness met"])
+			row.ready = world.elapsed
+			row.unmet = SliceObjective.readiness(world)
+			row.blocker = _blocker(world, row.unmet, report.get("skipped", []))
+			print("      %s readiness before the boss at %ds (%ds preparing): %s%s" % [world.area, int(world.elapsed), int(world.elapsed - float(row.start)), row.unmet if not str(row.unmet).is_empty() else "met", (" [blocked at " + str(row.blocker) + "]") if not str(row.blocker).is_empty() else ""])
 		if label != objective:
 			objective = label
 			best = INF
@@ -135,7 +166,10 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 		var foe: Dictionary = _fight(world)
 		var fighting: bool = not foe.is_empty()
 		var foe_hp: float = float(foe.get("hp", 0.0))
-		if not step.is_empty() and str(step.get("work", "")) == "work" and bool(step.act) and not fighting:
+		if not step.is_empty() and bool(step.get("equip", false)) and bool(step.act) and not fighting:
+			world.move_input = Vector2.ZERO
+			_equip_player(world)
+		elif not step.is_empty() and str(step.get("work", "")) == "work" and bool(step.act) and not fighting:
 			world.move_input = Vector2.ZERO
 			world.working = true
 		elif not step.is_empty() and bool(step.act) and not fighting:
@@ -161,11 +195,123 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 		# A fight that lands blows is progress, and so is work that advances; one that cannot is a stall.
 		if fighting and float(foe.hp) < foe_hp:
 			since_progress = 0.0
-		var work: float = _work_done(world)
+		var work: float = _work_done(world) + float(world.provisions.harvested) + float(world.harvest)
 		if work > last_work + 0.001:
 			since_progress = 0.0
 		last_work = work
+	_close_row(world, row, report)
 	return "out of time going for the %s" % objective
+
+
+## The next preparing move once every listed lot is safely joined to home, in readiness order: approve, build and tend
+## the garden beds; approve and restore the workshop, then its armour; then deploy the recovered gear on the player.
+## {} when nothing more is wanted or can be done here.
+func _prepare_step(world: RefCounted, skipped: Array = []) -> Dictionary:
+	for step: Dictionary in _prepare_steps(world):
+		if str(step.label) not in skipped:
+			return step
+	return {}
+
+
+func _prepare_steps(world: RefCounted) -> Array[Dictionary]:
+	var steps: Array[Dictionary] = []
+	if SliceObjective._wants(world, "garden"):
+		var garden: Vector2 = Routes.point(world.definition("garden").site)
+		var at_garden: bool = world.player.pos.distance_to(garden) < 40.0
+		if not world.garden_started:
+			steps.append({"label": "approve garden", "pos": garden, "act": at_garden})
+		elif not world.garden_done:
+			steps.append({"label": "build garden", "pos": garden, "act": at_garden, "work": "work"})
+		elif int(world.provisions.harvested) < int(world.catalog.slice.harvest_food):
+			steps.append({"label": "tend garden", "pos": garden, "act": at_garden, "work": "work"})
+	if SliceObjective._wants(world, "garage"):
+		var bench: Vector2 = Routes.point(world.definition("garage").site)
+		var at_bench: bool = world.player.pos.distance_to(bench) < 40.0
+		var state: Dictionary = world.workshop
+		if not state.started:
+			steps.append({"label": "approve workshop", "pos": bench, "act": at_bench})
+		elif not state.done:
+			steps.append({"label": "restore workshop", "pos": bench, "act": at_bench, "work": "work"})
+		elif not state.armour_started:
+			steps.append({"label": "approve armour", "pos": bench, "act": at_bench})
+		elif not state.armour_done:
+			steps.append({"label": "restore armour", "pos": bench, "act": at_bench, "work": "work"})
+		elif _gear_missing(world):
+			steps.append({"label": "deploy equipment", "pos": bench, "act": at_bench, "equip": true})
+	return steps
+
+
+func _all_connected(world: RefCounted) -> bool:
+	return world.catalog.objective.reclaim.all(func(id: String) -> bool: return world.safe_connected(id))
+
+
+## The readiness check wants a weapon, iron armour and a shield deployed.
+func _gear_missing(world: RefCounted) -> bool:
+	return world.equipment.iron.is_empty() or world.equipment.shield.is_empty() or (world.equipment.sword.is_empty() and world.equipment.crowbar.is_empty())
+
+
+## At the bench, as F's loadouts would: the best recovered weapon, iron armour and a shield on the player.
+func _equip_player(world: RefCounted) -> void:
+	if world.equipment.sword.is_empty() and world.equipment.crowbar.is_empty():
+		for weapon: String in ["sword", "crowbar"]:
+			if Equipment.unlocked(world, weapon) and Equipment.equip(world, "you", "weapon", weapon):
+				break
+	if world.equipment.iron.is_empty():
+		Equipment.equip(world, "you", "protection", "iron")
+	if world.equipment.shield.is_empty():
+		Equipment.equip(world, "you", "shield", "shield")
+
+
+## What stands in the way of the first unmet condition: the first listed lot not yet held or safely joined (with the
+## passage or crossing and the reason it is not a safe link), or the preparing steps given up on.
+func _blocker(world: RefCounted, unmet: String, skipped: Array) -> String:
+	if unmet.is_empty():
+		return ""
+	var lots: Array = world.catalog.objective.reclaim
+	for id: String in lots:
+		if not world.properties[id].claimed or world.remaining(id) > 0:
+			return "lot " + id
+	for id: String in lots:
+		if world.safe_connected(id):
+			continue
+		for d: Dictionary in world.catalog.passages + world.catalog.crossings:
+			if id in d.requires:
+				var reason: String = Neighbourhood.link_reason(world, d)
+				if not reason.is_empty():
+					return "lot %s via %s (%s)" % [id, d.id, reason]
+		return "lot " + id
+	var labels: Array = _prepare_steps(world).map(func(step: Dictionary) -> String: return str(step.label))
+	var gave_up: Array = skipped.filter(func(label: String) -> bool: return label in labels)
+	if not gave_up.is_empty():
+		var why: String = ""
+		if "tend garden" in gave_up:
+			# Growing pauses once the larder reaches its target, whoever stands at the beds.
+			why = " (larder %d of the %d target, %d delivered)" % [int(world.food), FoodGrowing.target(world), int(world.provisions.harvested)]
+		return "gave up on " + ", ".join(gave_up) + why
+	if not labels.is_empty():
+		return "next: " + str(labels[0])
+	return ""
+
+
+## Ends an area's row: the time it spent and the heals and recoveries it needed.
+func _close_row(world: RefCounted, row: Dictionary, report: Dictionary) -> void:
+	if row.has("end"):
+		return
+	row.end = world.elapsed
+	row.heals = int(report.heals) - int(row.heals)
+	row.recoveries = int(report.recoveries) - int(row.recoveries)
+
+
+func _print_areas(value: int, report: Dictionary) -> void:
+	print("      seed %d by area (seconds preparing / fighting the boss / to the exit; heals, recoveries; first unmet before the boss):" % value)
+	for row: Dictionary in report.areas:
+		var end: float = float(row.get("end", -1.0))
+		var ready: float = float(row.ready)
+		var down: float = float(row.boss_down)
+		var prepare: String = str(int(ready - float(row.start))) if ready >= 0.0 else "-"
+		var fight: String = str(int(down - ready)) if down >= 0.0 and ready >= 0.0 else "-"
+		var leave: String = str(int(end - down)) if end >= 0.0 and down >= 0.0 else "-"
+		print("        %-10s %4s / %4s / %4s   heals %3d, recoveries %d   %s%s" % [row.area, prepare, fight, leave, int(row.heals), int(row.recoveries), str(row.unmet) if not str(row.unmet).is_empty() else "readiness met", (" [" + str(row.blocker) + "]") if not str(row.blocker).is_empty() else ""])
 
 
 ## The next move on the reclaim objective: the first listed lot not yet held that borders held ground (a claim needs a
