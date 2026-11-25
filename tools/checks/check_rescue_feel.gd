@@ -1,13 +1,12 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## A hurt survivor gives ground, and a downed one can be lifted with a zombie nearby but not on top of them.
-## Run: Godot --headless --path . --script res://tools/checks/check_rescue_feel.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_rescue_feel
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Carrying = preload("res://scripts/sim/carrying.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_rescue_feel():
 	var data: Dictionary = Catalog.read()
 	var world := World.new(data)
 	for z: Dictionary in world.zombies:
@@ -50,8 +49,7 @@ func _init() -> void:
 	for i: int in range(60):
 		world.step(0.05)
 	_expect("holding E lifts the downed survivor", Carrying.occupied(world))
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 func _open(world: RefCounted) -> Vector2:
@@ -64,6 +62,4 @@ func _open(world: RefCounted) -> Vector2:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

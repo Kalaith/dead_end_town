@@ -1,6 +1,6 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Industrial works check: the final area boots and simulates, a Breaker lives in its depot, heavy waves become eligible once
-## it is seen, the office exit leads in, and the main gate ends the campaign. Run: Godot --headless --path . --script res://tools/checks/check_industrial.gd
+## it is seen, the office exit leads in, and the main gate ends the campaign. Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_industrial
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const AreaTravel = preload("res://scripts/core/area_travel.gd")
@@ -8,10 +8,9 @@ const World = preload("res://scripts/sim/world.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
 const Facility = preload("res://scripts/sim/facility.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_industrial():
 	var office: Dictionary = Catalog.read("office")
 	var works: Dictionary = Catalog.read("industrial")
 	var world := World.new(works)
@@ -40,7 +39,7 @@ func _init() -> void:
 	arrived.step(0.1)
 	arrived.interact()
 	_expect("the main gate ends the campaign with its line", arrived.campaign_ended and arrived.travel_requested == "")
-	quit(failures)
+	return verdict()
 
 
 func _breakers(world: RefCounted) -> int:
@@ -61,6 +60,4 @@ func _breaker_template_eligible(world: RefCounted, taught: bool) -> bool:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

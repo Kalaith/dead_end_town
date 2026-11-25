@@ -1,14 +1,13 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Tips follow the world: each lesson appears at its moment, goes away once learned, and never changes the game.
-## Run: Godot --headless --path . --script res://tools/checks/check_tips.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_tips
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Tips = preload("res://scripts/sim/tips.gd")
 const Carrying = preload("res://scripts/sim/carrying.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_tips():
 	var data: Dictionary = Catalog.read()
 	_expect("every tip has text and a rule", Catalog.problems(data).is_empty())
 	var world := World.new(data)
@@ -111,8 +110,7 @@ func _init() -> void:
 	_expect("assigning it ends the tip", Tips.current(kit) != "field_bag")
 	_expect("tips never touched the stock", int(world.food) == int(data.balance.starting_food) and int(world.materials) == int(data.balance.starting_materials))
 	_areas_and_board()
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 ## Each later area greets a fresh arrival once; paid-for work points at the work board until it is opened.
@@ -148,6 +146,4 @@ func _areas_and_board() -> void:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

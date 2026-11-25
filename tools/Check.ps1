@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  Runs every headless check: script loading, the editor import, then each tools/checks/check_*.gd.
+  Runs every headless check: script loading, the editor import, then tools/sim_checks.gd.
 .DESCRIPTION
-  Each check is its own SceneTree script, so each runs in its own headless Godot. A check fails on a non-zero
-  exit, a FAIL line or a SCRIPT ERROR. Prints one line per check and a summary; exits 1 when anything failed.
-  Nothing opens a window or touches input.
+  tools/sim_checks.gd is the toolkit's check runner over every tools/checks/check_*.gd module; it prints PASS or
+  FAIL per check. A step fails on a non-zero exit, a FAIL line or a SCRIPT ERROR. Prints one line per step and a
+  summary; exits 1 when anything failed. Nothing opens a window or touches input.
 .EXAMPLE
   .\tools\Check.ps1
   .\tools\Check.ps1 -Only save,travel      # checks whose name contains one of these
@@ -39,10 +39,11 @@ if ($Only.Count -eq 0) {
     Invoke-Check 'parse_all' @('--headless', '--path', $project, '--script', 'res://tools/parse_all.gd')
     Invoke-Check 'editor import' @('--headless', '--editor', '--path', $project, '--quit')
 }
-foreach ($file in Get-ChildItem (Join-Path $PSScriptRoot 'checks') -Filter 'check_*.gd' | Sort-Object Name) {
-    $name = $file.BaseName
-    if ($Only.Count -gt 0 -and -not ($Only | Where-Object { $name -like "*$_*" })) { continue }
-    Invoke-Check $name @('--headless', '--path', $project, '--script', "res://tools/checks/$($file.Name)")
+if ($Only.Count -eq 0) {
+    Invoke-Check 'sim_checks' @('--headless', '--path', $project, '--script', 'res://tools/sim_checks.gd')
+}
+foreach ($name in $Only) {
+    Invoke-Check "sim_checks ($name)" @('--headless', '--path', $project, '--script', 'res://tools/sim_checks.gd', '--', "--module=$name")
 }
 if ($Bot) {
     Invoke-Check 'bot_ending' @('--headless', '--path', $project, '--script', 'res://tools/bot_ending.gd')

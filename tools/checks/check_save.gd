@@ -1,13 +1,12 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Save check: snapshot/restore round trip, previous-schema upgrade and rejection of bad area records.
-## Run: Godot --headless --path . --script res://tools/checks/check_save.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_save
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const World = preload("res://scripts/sim/world.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_save():
 	var data: Dictionary = Catalog.read()
 	var saves := SaveState.new(data, "user://check_save.json")
 	var world := World.new(data)
@@ -43,17 +42,13 @@ func _init() -> void:
 	var first: Dictionary = saves.migrations.migrate(_halved(raw, data).merged({"schema_version": 38}, true))
 	var second: Dictionary = saves.migrations.migrate(_halved(raw, data).merged({"schema_version": 38}, true))
 	_expect("upgrading the same old save twice gives the same data", not first.is_empty() and first == second)
-	quit(failures)
+	return verdict()
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)
 
 
-## What a save from before the doubled yards looked like: the first half of each lot's starting zombies renumbered in
-## order, and no extra reinforcements.
 func _halved(raw: Dictionary, data: Dictionary) -> Dictionary:
 	var result: Dictionary = raw.duplicate(true)
 	var kept: Array = []

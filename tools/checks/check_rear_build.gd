@@ -1,13 +1,12 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Build check: a rear gate between the island rows can be approved and built through the normal interaction and work,
-## and then opens. Run: Godot --headless --path . --script res://tools/checks/check_rear_build.gd
+## and then opens. Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_rear_build
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_rear_build():
 	var data: Dictionary = Catalog.read()
 	var world := World.new(data)
 	var d: Dictionary = {}
@@ -39,10 +38,8 @@ func _init() -> void:
 	_expect("it starts shut and opens with E", not world.passages[d.id].open)
 	world.interact()
 	_expect("E opens the finished gate", world.passages[d.id].open)
-	quit(failures)
+	return verdict()
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

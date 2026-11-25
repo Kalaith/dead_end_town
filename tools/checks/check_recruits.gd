@@ -1,15 +1,14 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Search-found survivors: Theo, Nia and Rowan join when their lot is searched, travel and save. Run:
-## Godot --headless --path . --script res://tools/checks/check_recruits.gd
+## Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_recruits
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Roster = preload("res://scripts/sim/roster.gd")
 const AreaTravel = preload("res://scripts/core/area_travel.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_recruits():
 	for entry: Array in [["", ""], ["office", "theo"], ["industrial", "nia"], ["industrial", "rowan"]]:
 		var data: Dictionary = Catalog.read(entry[0]) if not entry[0].is_empty() else Catalog.read()
 		var world := World.new(data)
@@ -32,17 +31,13 @@ func _init() -> void:
 		var loaded: RefCounted = saves.restore(JSON.parse_string(JSON.stringify(saves.snapshot(world))))
 		_expect("%s survives a save" % entry[1], loaded != null and not Roster.person(loaded, entry[1]).is_empty())
 	_check_early_search()
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)
 
 
-## A save whose lot was searched before its survivor was written in: loading it, or coming back to that area, finds them.
 func _check_early_search() -> void:
 	var office: Dictionary = Catalog.read("office")
 	var lot: String = ""

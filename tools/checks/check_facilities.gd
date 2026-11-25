@@ -1,23 +1,22 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Facility check: code finds facilities by kind. With any one facility missing from the area the sim, the prompts and a
 ## save round trip still work, and a facility moved to another lot is found there.
-## Run: Godot --headless --path . --script res://tools/checks/check_facilities.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_facilities
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Facility = preload("res://scripts/sim/facility.gd")
 const Roster = preload("res://scripts/sim/roster.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_facilities():
 	var data: Dictionary = Catalog.read()
 	for kind: String in Facility.KINDS:
 		if kind != "home":
 			_without(data, kind)
 	_moved(data)
-	quit(failures)
+	return verdict()
 
 
 func _without(data: Dictionary, kind: String) -> void:
@@ -59,6 +58,4 @@ func _moved(data: Dictionary) -> void:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

@@ -1,6 +1,6 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Office district check: the second area boots and simulates on its own ids, saves and loads, has its warden and gates,
-## and the real suburb exit leads in and the office entrance leads back. Run: Godot --headless --path . --script res://tools/checks/check_office.gd
+## and the real suburb exit leads in and the office entrance leads back. Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_office
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const AreaTravel = preload("res://scripts/core/area_travel.gd")
@@ -8,15 +8,14 @@ const World = preload("res://scripts/sim/world.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
 const Facility = preload("res://scripts/sim/facility.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_office():
 	var suburb: Dictionary = Catalog.read("suburb")
 	var office: Dictionary = Catalog.read("office")
 	_alone(office)
 	_journey(suburb, office)
-	quit(failures)
+	return verdict()
 
 
 func _alone(office: Dictionary) -> void:
@@ -65,6 +64,4 @@ func _journey(suburb: Dictionary, office: Dictionary) -> void:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

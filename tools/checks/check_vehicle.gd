@@ -1,14 +1,13 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Van check: boarding, acceleration and stopping distance, collision, engine noise, hull damage, ejection, save and
-## schema 40 migration. Run: Godot --headless --path . --script res://tools/checks/check_vehicle.gd
+## schema 40 migration. Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_vehicle
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Vehicle = preload("res://scripts/sim/vehicle.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_vehicle():
 	var data: Dictionary = Catalog.read("office")
 	_expect("the suburb has no van", not bool(World.new(Catalog.read()).vehicle.present))
 	var world := World.new(data)
@@ -71,8 +70,7 @@ func _init() -> void:
 	z.hp = 0.0
 	Vehicle.hit(world, 1000.0)
 	_expect("a wrecked van ejects the driver and stays wrecked", not Vehicle.driving(world) and float(world.vehicle.hull) == 0.0 and world.context() != "E Drive the van")
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 ## Riders, the ambulance run and repair.
@@ -164,6 +162,4 @@ func _clear(world: RefCounted) -> void:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

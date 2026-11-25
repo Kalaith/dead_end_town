@@ -1,8 +1,8 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Van repair on the work board: R beside the van approves it, an assigned survivor finishes it, it saves, cancels
 ## with a refund, and a schema 44 save paid the old way is refunded. The van follows the team through an exit when
 ## parked near them, and stays behind otherwise. Run:
-## Godot --headless --path . --script res://tools/checks/check_van_repair.gd
+## Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_van_repair
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
@@ -13,10 +13,9 @@ const WorkOrders = preload("res://scripts/sim/work_orders.gd")
 const AreaTravel = preload("res://scripts/core/area_travel.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
 const ConstructionMenu = preload("res://scripts/presentation/construction_menu.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_van_repair():
 	var data: Dictionary = Catalog.read("office")
 	var saves := SaveState.new(data, "user://check_van_repair.json")
 	saves.store.enabled = false
@@ -57,8 +56,7 @@ func _init() -> void:
 	var up: RefCounted = saves.restore(raw)
 	_expect("a schema 44 repair paid the old way is refunded", up != null and up.materials == 10 and not bool(up.vehicle.repair_paid) and not VanRepair.pending(up))
 	_travel(data)
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 func _travel(data: Dictionary) -> void:
@@ -91,6 +89,4 @@ func _damaged(data: Dictionary) -> RefCounted:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

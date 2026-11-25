@@ -1,20 +1,19 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Ring check: on foot, once the home gate is open, the player can still reach the bridge, the exit and every lot site,
 ## and the way the horde takes from the bridge to home is walkable end to end.
-## Run: Godot --headless --path . --script res://tools/checks/check_ring.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_ring
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 const STEP: float = 8.0
 const LIMIT: int = 2000
-var failures: int = 0
 
 
-func _init() -> void:
+func check_ring():
 	for entry: Dictionary in Catalog.registry().areas:
 		_area(Catalog.read(str(entry.id)))
-	quit(failures)
+	return verdict()
 
 
 func _area(data: Dictionary) -> void:
@@ -55,6 +54,4 @@ func _walk(world: RefCounted, from: Vector2, to: Vector2) -> int:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

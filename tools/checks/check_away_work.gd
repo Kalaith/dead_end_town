@@ -1,8 +1,8 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Away work check: while the player is in another area, a paid-for workshop restoration finishes and the ammunition
 ## bench keeps crafting under its policy, paying from the stock left behind; a long absence wears the barricades and a
 ## much longer one loses the outlying lot with no protected route home. Run:
-## Godot --headless --path . --script res://tools/checks/check_away_work.gd
+## Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_away_work
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
@@ -12,10 +12,9 @@ const WorkOrders = preload("res://scripts/sim/work_orders.gd")
 const WorkRecipes = preload("res://scripts/sim/work_recipes.gd")
 const Production = preload("res://scripts/sim/production.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_away_work():
 	var data: Dictionary = Catalog.read()
 	var annex: Dictionary = Catalog.read("office")
 	var saves := SaveState.new(data, "user://check_away_work.json")
@@ -39,8 +38,7 @@ func _init() -> void:
 	var back: RefCounted = AreaTravel.travel(away, annex_saves, data)
 	_expect("travel back succeeds", back != null)
 	if back == null:
-		quit(1)
-		return
+		return verdict()
 	_expect("the workshop finished while you were away", back.workshop.done and not back.workshop.armour_done)
 	var batch: int = int(data.firearm.batch_bullets)
 	var batches: int = ceili(24.0 / float(batch))
@@ -56,17 +54,13 @@ func _init() -> void:
 	_expect("a bench never set up makes nothing", still != null and int(still.firearms.bullets) == int(idle.firearms.bullets))
 	_pressure(data, annex, saves, annex_saves, 700.0, false)
 	_pressure(data, annex, saves, annex_saves, 2000.0, true)
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)
 
 
-## Leaves a street with one standing barricade and one outlying lot held without a safe route, for `seconds`.
 func _pressure(data: Dictionary, annex: Dictionary, saves: RefCounted, annex_saves: RefCounted, seconds: float, loses: bool) -> void:
 	var world := World.new(data)
 	Boss.find(world).hp = 0.0

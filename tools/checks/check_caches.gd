@@ -1,14 +1,13 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Open-air supply caches: reachable, searched once, refused with zombies close, saved, and added to older saves.
-## Run: Godot --headless --path . --script res://tools/checks/check_caches.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_caches
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_caches():
 	for area: String in ["", "office", "industrial"]:
 		var data: Dictionary = Catalog.read(area) if not area.is_empty() else Catalog.read()
 		var world := World.new(data)
@@ -45,11 +44,8 @@ func _init() -> void:
 		raw.schema_version = 44
 		raw.caches_taken = ["nowhere"]
 		_expect("%s: an unknown cache id is rejected" % name, saves.restore(raw) == null)
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

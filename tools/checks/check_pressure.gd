@@ -1,16 +1,15 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Pressure check: the first event enters at the bridge route, in the right band, and the horde moves into the area.
-## Run: Godot --headless --path . --script res://tools/checks/check_pressure.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_pressure
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Pressure = preload("res://scripts/sim/pressure.gd")
 const Plan = preload("res://scripts/sim/migration_plan.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 const Readiness = preload("res://scripts/sim/readiness.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_pressure():
 	var data: Dictionary = Catalog.read()
 	var world := World.new(data)
 	var route: Dictionary = data.pressure.routes[0]
@@ -49,7 +48,7 @@ func _init() -> void:
 			if z.raid and float(z.hp) > 0 and z.pos.y > float(world.catalog.balance.home_respawn[1]) + 1500.0 and z.pos.x > 700.0:
 				stuck += 1
 		_expect("no raider strays east of the bridge and west road (%d)" % stuck, stuck == 0)
-	quit(failures)
+	return verdict()
 
 
 func _claim_neighbour(world: RefCounted) -> void:
@@ -62,6 +61,4 @@ func _claim_neighbour(world: RefCounted) -> void:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

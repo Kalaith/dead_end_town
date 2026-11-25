@@ -1,13 +1,12 @@
-extends SceneTree
-## Save slots: paths, the one-line summary and independent saves. Run: Godot --headless --path . --script res://tools/checks/check_slots.gd
+extends "res://addons/hatchery/testing/check_module.gd"
+## Save slots: paths, the one-line summary and independent saves. Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_slots
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const SaveSlots = preload("res://scripts/core/save_slots.gd")
 const World = preload("res://scripts/sim/world.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_slots():
 	_expect("slot 1 keeps the original file", SaveSlots.path(1) == "user://suburb.json")
 	_expect("the other slots have their own files", SaveSlots.path(2) != SaveSlots.path(3) and SaveSlots.path(2) != SaveSlots.path(1))
 	_expect("slots cycle 1 2 3 1", SaveSlots.next(1) == 2 and SaveSlots.next(3) == 1)
@@ -24,8 +23,7 @@ func _init() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://check_slot_a.json"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://check_slot_a.json.bak"))
 	_names_and_delete(data, world)
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 ## Slot files in a folder of the check's own: a name shows on the button, Delete removes the save and its copies,
@@ -47,6 +45,4 @@ func _names_and_delete(data: Dictionary, world: RefCounted) -> void:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

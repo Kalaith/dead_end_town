@@ -1,21 +1,16 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Street audio: each moment the world shows plays its cue, a paused game plays none, captions are raised for the
 ## sounds that carry information, and every area has a bed. Headless, so cues are counted, not heard. Run:
-## Godot --headless --path . --script res://tools/checks/check_audio.gd
+## Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_audio
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const StreetAudio = preload("res://scripts/presentation/street_audio.gd")
-var failures: int = 0
 var captions: Array[String] = []
 
 
-func _init() -> void:
-	_run.call_deferred()
-
-
-func _run() -> void:
+func check_audio():
 	var audio: Node = StreetAudio.new()
-	root.add_child(audio)
+	(Engine.get_main_loop() as SceneTree).root.add_child(audio)
 	audio.heard.connect(func(cue: String, _caption: String, _pos: Vector2) -> void: captions.append(cue))
 	var data: Dictionary = Catalog.read()
 	var world := World.new(data)
@@ -42,11 +37,8 @@ func _run() -> void:
 		audio.listen(World.new(Catalog.read(id)), false, 0.1)
 		_expect("the %s has its own bed" % id, audio.ambience.current == id)
 	audio.queue_free()
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

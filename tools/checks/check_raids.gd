@@ -1,24 +1,22 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Raid check: in every area, the first raid after a claim enters on its authored route and reaches a held gate.
 ## Raider targets all come from area data (route entry and approach, lot site, gate and yard), so each area is run.
-## Run: Godot --headless --path . --script res://tools/checks/check_raids.gd [-- <area id>]
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_raids [-- <area id>]
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Pressure = preload("res://scripts/sim/pressure.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 const GATE_REACH: float = 90.0
 const MINUTES: float = 20.0
-var failures: int = 0
 
 
-func _init() -> void:
+func check_raids():
 	var registry: Dictionary = Catalog.registry()
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	for entry: Dictionary in registry.areas:
 		if only.is_empty() or str(entry.id) in only:
 			_area(str(entry.id))
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 func _area(id: String) -> void:
@@ -82,6 +80,4 @@ func _claim_neighbour(world: RefCounted) -> String:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

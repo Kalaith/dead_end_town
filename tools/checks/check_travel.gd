@@ -1,17 +1,16 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Travel check: leaving needs the boss dead and a confirmation, people, gear and capped stock travel, the area left is
 ## frozen whole, and the same exit brings the player back. The second area is the real office district.
-## Run: Godot --headless --path . --script res://tools/checks/check_travel.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_travel
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const AreaTravel = preload("res://scripts/core/area_travel.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
 const Roster = preload("res://scripts/sim/roster.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_travel():
 	var data: Dictionary = Catalog.read()
 	var annex: Dictionary = Catalog.read("office")
 	var saves := SaveState.new(data, "user://check_travel.json")
@@ -51,7 +50,7 @@ func _init() -> void:
 	var annex_saves := SaveState.new(annex, "user://check_travel.json")
 	_expect("the new area saves and loads", annex_saves.restore(JSON.parse_string(JSON.stringify(annex_saves.snapshot(arrived)))) != null)
 	_round_trip(data, annex)
-	quit(failures)
+	return verdict()
 
 
 ## A clean world goes out and comes back by the same exit; nothing about the first area is lost.
@@ -114,6 +113,4 @@ func _round_trip(data: Dictionary, annex: Dictionary) -> void:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

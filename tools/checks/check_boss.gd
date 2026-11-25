@@ -1,15 +1,14 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Boss check: the baboon holds its post, charges with a tell, is leashed, and its death opens the exit and survives saving.
-## Run: Godot --headless --path . --script res://tools/checks/check_boss.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_boss
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_boss():
 	var data: Dictionary = Catalog.read()
 	var world := World.new(data)
 	var post: Vector2 = Routes.point(data.boss.post)
@@ -47,7 +46,7 @@ func _init() -> void:
 	_expect("the exit can be reached", Boss.at_exit(world))
 	var dead: RefCounted = saves.restore(JSON.parse_string(JSON.stringify(saves.snapshot(world))))
 	_expect("the kill is permanent across a save", dead != null and Boss.defeated(dead))
-	quit(failures)
+	return verdict()
 
 
 func _run(world: RefCounted, seconds: float) -> void:
@@ -56,6 +55,4 @@ func _run(world: RefCounted, seconds: float) -> void:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

@@ -1,16 +1,15 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Spitter check: aims at a committed point, a glob lands and leaves a pool that does not stack, walls stop globs, a hit
-## interrupts the aim, state validates and saves. Run: Godot --headless --path . --script res://tools/checks/check_spitter.gd
+## interrupts the aim, state validates and saves. Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_spitter
 const Catalog = preload("res://scripts/core/catalog.gd")
 const SaveState = preload("res://scripts/core/save_state.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Spitter = preload("res://scripts/sim/spitter.gd")
 const Pressure = preload("res://scripts/sim/pressure.gd")
 const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
-var failures: int = 0
 
 
-func _init() -> void:
+func check_spitter():
 	var data: Dictionary = Catalog.read("office")
 	var world := World.new(data)
 	var spitters: Array[Dictionary] = []
@@ -84,8 +83,7 @@ func _init() -> void:
 	z2.spitter.phase = "aim"
 	z2.spitter.left = 0.0
 	_expect("an aim with no time left is invalid", SaveState.new(data, "user://check_spitter.json").restore(JSON.parse_string(JSON.stringify(SaveState.new(data, "user://check_spitter.json").snapshot(bad)))) == null)
-	print("%d failures" % failures)
-	quit(1 if failures > 0 else 0)
+	return verdict()
 
 
 ## Survivors step out of pools and aim points, and hazards survive a save.
@@ -126,6 +124,4 @@ func _open_pair(world: RefCounted, gap: float) -> Vector2:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)

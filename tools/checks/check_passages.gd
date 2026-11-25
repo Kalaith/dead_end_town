@@ -1,19 +1,18 @@
-extends SceneTree
+extends "res://addons/hatchery/testing/check_module.gd"
 ## Passage check: each authored passage joins its two lots only once it is built and open. The four rear gates between the
 ## island rows are included, so the back-to-back lots really connect.
-## Run: Godot --headless --path . --script res://tools/checks/check_passages.gd
+## Run: Godot --headless --path . --script res://tools/sim_checks.gd -- --module=check_passages
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 const STEP: float = 8.0
 const LIMIT: int = 400
-var failures: int = 0
 
 
-func _init() -> void:
+func check_passages():
 	for entry: Dictionary in Catalog.registry().areas:
 		_area(Catalog.read(str(entry.id)))
-	quit(failures)
+	return verdict()
 
 
 func _area(data: Dictionary) -> void:
@@ -53,6 +52,4 @@ func _walk(world: RefCounted, from: Vector2, to: Vector2) -> int:
 
 
 func _expect(label: String, ok: bool) -> void:
-	print(("pass  " if ok else "FAIL  ") + label)
-	if not ok:
-		failures += 1
+	_check(label, ok)
