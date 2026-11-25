@@ -43,9 +43,10 @@ toolkit's `res://addons/hatchery/settings/screen_fit.gd` (it also handles
 high-DPI screens and takes the smallest layout as an argument) rather than
 copying spiritwright's file.
 
-- [ ] In Chrome, try a small (un-maximised) window and full screen
-  (Settings): the automated pass could only use a maximised 1920x911
-  window, which laid out correctly.
+- [ ] **Switch to full screen in Chrome yourself** (Help > Settings > Full
+  screen). Window sizes from 800x480 up to 1920x1080, plus a live resize,
+  were checked in frames on 25 November. Chrome refuses full screen to an
+  automated click ("not granted"), so only a person can try the switch.
 
 ## Rules that still hold
 
