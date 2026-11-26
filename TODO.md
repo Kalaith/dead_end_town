@@ -16,8 +16,6 @@ Keep separate results for preparation, combat and travel in
   and Continue. Record the executable hash, restored area and startup or exit errors in
   `docs/PROGRESS.md`.
 
-## Readiness the ending bot still cannot reach (26 November 2026, see PROGRESS)
-
 ## Rules that still hold
 
 Verification is headless scripts and `Capture.ps1` captures; look at the
