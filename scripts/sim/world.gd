@@ -359,6 +359,10 @@ func interact() -> void:
 	# porch is out of reach from outside, so otherwise a casualty could never be brought in.
 	if Carrying.occupied(self) and Carrying.shelter(self).is_empty() and _press_gate():
 		return
+	# Home lost with a casualty lying at its porch: a tap claims it back before E starts a lift, or the casualty
+	# could neither stay (no claim) nor be carried off (nowhere held to put them down).
+	if not Carrying.occupied(self) and not properties.home.claimed and remaining("home") == 0 and player.pos.distance_to(Routes.point(definition("home").site)) < 85 and claim("home"):
+		return
 	if Carrying.press(self):
 		return
 	if Boss.at_exit(self):

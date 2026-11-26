@@ -428,6 +428,14 @@ func _print_areas(value: int, report: Dictionary) -> void:
 ## connected neighbour). Clear its yard (walk at the nearest zombie inside), then search and claim it at its porch.
 ## `act` is true when standing at the porch. {} when every listed lot is held or none can be reached yet.
 func _reclaim_step(world: RefCounted) -> Dictionary:
+	# Home overrun and lost: clear it and claim it back at the porch before anything else (every other lot is
+	# reclaimed from ground joined to home).
+	if not world.properties.home.claimed:
+		var home: Dictionary = world.definition("home")
+		if world.remaining("home") > 0:
+			return {"label": "clear home", "pos": _nearest_in(world, Routes.rectangle(home.rect)), "act": false}
+		var porch: Vector2 = Routes.point(home.site)
+		return {"label": "claim home", "pos": porch, "act": world.player.pos.distance_to(porch) < 60.0}
 	for id: String in world.catalog.objective.reclaim:
 		if world.properties[id].claimed and world.remaining(id) > 0:
 			return {"label": "re-clear " + id, "pos": _nearest_in(world, Routes.rectangle(world.definition(id).rect)), "act": false}

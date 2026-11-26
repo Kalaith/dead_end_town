@@ -18,12 +18,6 @@ Keep separate results for preparation, combat and travel in
 
 ## Readiness the ending bot still cannot reach (26 November 2026, see PROGRESS)
 
-- [ ] **Seed 1 goes for the office boss at 64 s with home not held.** The bot
-  reports "Reclaim all 4 properties ... [lot home]" and fights the boss with
-  no reclaiming done (seeds 2 and 3 prepare 170 s and are ready). Find what
-  happened to home (overrun and unclaimed while the team was carried in?) and
-  why the reclaim step was empty.
-
 ## Rules that still hold
 
 Verification is headless scripts and `Capture.ps1` captures; look at the

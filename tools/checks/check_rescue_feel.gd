@@ -57,6 +57,13 @@ func check_rescue_feel():
 	world.player.pos = Routes.point(home.gate) + Vector2(0, 30)
 	world.interact()
 	_expect("carrying, E at a shut gate with nowhere to set down opens it", world.properties.home.open and Carrying.occupied(world))
+	# Home lost with someone down at its porch: E claims it back rather than starting a lift.
+	world.carry = Carrying.initial()
+	world.properties.home.claimed = false
+	mara.pos = Routes.point(home.site) + Vector2(30, 0)
+	world.player.pos = Routes.point(home.site)
+	world.interact()
+	_expect("E at a lost home's porch claims it, even with someone down there", world.properties.home.claimed and str(world.carry.target).is_empty())
 	return verdict()
 
 
