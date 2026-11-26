@@ -4,6 +4,7 @@ extends "res://addons/hatchery/testing/check_module.gd"
 const Catalog = preload("res://scripts/core/catalog.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Carrying = preload("res://scripts/sim/carrying.gd")
+const Routes = preload("res://scripts/sim/routes.gd")
 
 
 func check_rescue_feel():
@@ -49,6 +50,13 @@ func check_rescue_feel():
 	for i: int in range(60):
 		world.step(0.05)
 	_expect("holding E lifts the downed survivor", Carrying.occupied(world))
+	# Home's gate starts shut and its porch is out of reach from outside: E at the gate opens it, still carrying.
+	world.interacting = false
+	var home: Dictionary = world.definition("home")
+	world.properties.home.open = false
+	world.player.pos = Routes.point(home.gate) + Vector2(0, 30)
+	world.interact()
+	_expect("carrying, E at a shut gate with nowhere to set down opens it", world.properties.home.open and Carrying.occupied(world))
 	return verdict()
 
 

@@ -135,7 +135,7 @@ static func _arrive(world: RefCounted, destination: RefCounted) -> void:
 	destination.survivors.clear()
 	for i: int in range(world.survivors.size()):
 		var a: Dictionary = world.survivors[i].duplicate(true)
-		var spot: Vector2 = door + Vector2(ARRIVAL_SPACING * float(i + 1), ARRIVAL_SPACING)
+		var spot: Vector2 = _arrival_spot(destination, door, i)
 		a.pos = spot
 		a.anchor = spot
 		a.order = "Follow"
@@ -143,6 +143,18 @@ static func _arrive(world: RefCounted, destination: RefCounted) -> void:
 		a.job = ""
 		Jobs.initialise(a, str(world.survivors[i].duty.role))
 		destination.survivors.append(a)
+
+
+## Where the `index`th traveller stands on arrival: in a row beside the door, a step behind it, on ground a
+## person can walk to. Doors on a map's edge (the office bridge, the works' service road) would otherwise put the
+## row past the edge, where a traveller who arrived down could never be reached.
+static func _arrival_spot(destination: RefCounted, door: Vector2, index: int) -> Vector2:
+	var along: float = ARRIVAL_SPACING * float(index + 1)
+	for back: float in [ARRIVAL_SPACING, 0.0, -ARRIVAL_SPACING, -ARRIVAL_SPACING * 2.0]:
+		var spot: Vector2 = door + Vector2(along, back)
+		if destination.routes == null or destination.routes.walkable(spot):
+			return spot
+	return door
 
 
 ## A van parked near the door the team leaves by, with no repair under way, comes along and is parked beside the

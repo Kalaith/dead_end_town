@@ -131,6 +131,10 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 		# A casualty on the player's back goes home first: carrying, the player cannot clear a yard.
 		if Carrying.occupied(world):
 			step = _recovery_steps(world)[0]
+		# A team that arrived down is fetched as soon as home is held and clear, before the other lots are
+		# reclaimed and the barricades built round them cut off the way back to the arrival point.
+		elif not rush and _home_safe(world) and _away_casualties(world):
+			step = _recovery_steps(world)[0]
 		if step.is_empty() and not rush:
 			if not report.has("connect_" + world.area):
 				report["connect_" + world.area] = world.elapsed
@@ -170,7 +174,8 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 			objective = label
 			best = INF
 			since_progress = 0.0
-		var foe: Dictionary = _fight(world)
+		# Carrying, the player cannot swing: keep walking the casualty home instead of standing to fight.
+		var foe: Dictionary = {} if Carrying.occupied(world) else _fight(world)
 		var fighting: bool = not foe.is_empty()
 		var foe_hp: float = float(foe.get("hp", 0.0))
 		var holding: bool = false
@@ -323,6 +328,18 @@ func _recovery_steps(world: RefCounted) -> Array[Dictionary]:
 	elif not world.home_rest.patients.is_empty():
 		steps.append({"label": "wait for home rest", "pos": porch, "act": false})
 	return steps
+
+
+func _home_safe(world: RefCounted) -> bool:
+	return world.properties.home.claimed and world.remaining("home") == 0
+
+
+## Someone down outside home rest (only counted while the area's boss is alive, as recovery is).
+func _away_casualties(world: RefCounted) -> bool:
+	var boss: Dictionary = Boss.find(world)
+	if boss.is_empty() or float(boss.hp) <= 0:
+		return false
+	return world.survivors.any(func(a: Dictionary) -> bool: return float(a.hp) <= 0 and not HomeRest.present(world, a))
 
 
 func _all_connected(world: RefCounted) -> bool:
@@ -547,7 +564,19 @@ func _walk(world: RefCounted, target: Vector2) -> void:
 	var next: Vector2 = world.routes.waypoint(world.player.pos, target)
 	if next.is_equal_approx(world.player.pos) and not world.routes.line_clear(world.player.pos, target):
 		var yard: Dictionary = _closed_yard(world)
-		if not yard.is_empty():
+		# Heading into a closed yard (home's gate starts shut): go to the outside of its gate and open it.
+		var entering: Dictionary = {} if not yard.is_empty() else _closed_yard_at(world, target)
+		if not entering.is_empty():
+			var at_gate: Vector2 = Routes.point(entering.gate)
+			if world.player.pos.distance_to(at_gate) < 60.0:
+				world.move_input = Vector2.ZERO
+				world.interact()
+				return
+			var outside: Vector2 = at_gate - (Routes.rectangle(entering.rect).get_center() - at_gate).normalized() * 40.0
+			next = world.routes.waypoint(world.player.pos, outside)
+			if next.is_equal_approx(world.player.pos):
+				next = outside
+		elif not yard.is_empty():
 			var gate: Vector2 = Routes.point(yard.gate)
 			if world.player.pos.distance_to(gate) < 60.0:
 				world.move_input = Vector2.ZERO
@@ -561,8 +590,12 @@ func _walk(world: RefCounted, target: Vector2) -> void:
 
 
 func _closed_yard(world: RefCounted) -> Dictionary:
+	return _closed_yard_at(world, world.player.pos)
+
+
+func _closed_yard_at(world: RefCounted, point: Vector2) -> Dictionary:
 	for p: Dictionary in world.catalog.properties:
-		if Routes.rectangle(p.rect).has_point(world.player.pos) and not world.properties[p.id].open:
+		if Routes.rectangle(p.rect).has_point(point) and not world.properties[p.id].open:
 			return p
 	return {}
 

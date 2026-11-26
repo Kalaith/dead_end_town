@@ -18,16 +18,11 @@ Keep separate results for preparation, combat and travel in
 
 ## Readiness the ending bot still cannot reach (26 November 2026, see PROGRESS)
 
-- [ ] **The office starts with Mara and Paige already down.** They fall in the
-  suburb's boss fight and travel brings them into the office still down, at the
-  arrival point (130-170, 2180). The bot can now recover a casualty (lift with a
-  held E, carry to the home porch, start home rest; only while the area's boss
-  is alive), but in the office it reclaims first and later cannot route back to
-  the arrival point (gives up on `lift paige` at (341, 1058)). Decide whether a
-  team downed at a boss should travel at all, or have the bot carry them to the
-  first held shelter right after arriving; then rerun seeds 1-3.
-  They stay down into the works too (arrival 130-170, 1400): it is now the only
-  unmet readiness there on seeds 1-3.
+- [ ] **Seed 1 goes for the office boss at 64 s with home not held.** The bot
+  reports "Reclaim all 4 properties ... [lot home]" and fights the boss with
+  no reclaiming done (seeds 2 and 3 prepare 170 s and are ready). Find what
+  happened to home (overrun and unclaimed while the team was carried in?) and
+  why the reclaim step was empty.
 
 ## Rules that still hold
 

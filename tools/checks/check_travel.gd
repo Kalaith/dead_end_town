@@ -42,6 +42,7 @@ func check_travel():
 	team = world.survivors.size()
 	var arrived: RefCounted = AreaTravel.travel(world, saves, annex)
 	_expect("travel produces the new area", arrived != null and arrived.area == "office")
+	_expect("every traveller arrives on walkable ground", arrived.survivors.all(func(a: Dictionary) -> bool: return arrived.routes.walkable(a.pos)))
 	_expect("the team and gear come along", arrived.survivors.size() == team and arrived.equipment.crowbar == "you" and "crowbar" in arrived.unlocks and arrived.firearms.owned)
 	_expect("stock is capped by the carry limit", arrived.materials == int(data.balance.area_carry_cap) + int(data.balance.starting_materials) and arrived.food == 5 + int(data.balance.starting_food))
 	_expect("the area left is frozen with the surplus", arrived.frozen.has("suburb") and arrived.frozen.suburb.materials == 60)

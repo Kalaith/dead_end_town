@@ -355,6 +355,10 @@ func interact() -> void:
 		return
 	if _van_first() and Vehicle.press(self):
 		return
+	# Carrying someone with nowhere to put them down here, E still works a yard gate: home's gate starts shut and its
+	# porch is out of reach from outside, so otherwise a casualty could never be brought in.
+	if Carrying.occupied(self) and Carrying.shelter(self).is_empty() and _press_gate():
+		return
 	if Carrying.press(self):
 		return
 	if Boss.at_exit(self):
@@ -376,17 +380,7 @@ func interact() -> void:
 	for p: Dictionary in catalog.properties:
 		var state: Dictionary = properties[p.id]
 		if player.pos.distance_to(Routes.point(p.gate)) < 76:
-			if float(state.gate_hp) <= 0:
-				note("Gate destroyed. Hold R nearby to rebuild it.")
-				return
-			if state.open:
-				for a: Dictionary in [player] + survivors + zombies:
-					if (not a.has("raid") or float(a.hp) > 0) and absf(a.pos.x - float(p.gate[0])) < 60 and absf(a.pos.y - float(p.gate[1])) < 28:
-						# A downed survivor still blocks the gate: they must be carried clear, not shut in or out.
-						note("%s is down in the gateway. Carry them clear before closing it." % a.name if float(a.hp) <= 0 else "Gate is occupied. Step clear before closing it.")
-						return
-			state.open = not state.open
-			rebuild_routes()
+			_press_gate()
 			return
 		if player.pos.distance_to(Routes.point(p.site)) < 85:
 			if p.id == "home" and state.claimed:
@@ -399,6 +393,27 @@ func interact() -> void:
 			elif facility_interact.has(p.facility):
 				facility_interact[p.facility].call(self)
 			return
+
+
+## Opens or closes the yard gate the player stands at; false when no gate is in reach.
+func _press_gate() -> bool:
+	for p: Dictionary in catalog.properties:
+		var state: Dictionary = properties[p.id]
+		if player.pos.distance_to(Routes.point(p.gate)) >= 76:
+			continue
+		if float(state.gate_hp) <= 0:
+			note("Gate destroyed. Hold R nearby to rebuild it.")
+			return true
+		if state.open:
+			for a: Dictionary in [player] + survivors + zombies:
+				if (not a.has("raid") or float(a.hp) > 0) and absf(a.pos.x - float(p.gate[0])) < 60 and absf(a.pos.y - float(p.gate[1])) < 28:
+					# A downed survivor still blocks the gate: they must be carried clear, not shut in or out.
+					note("%s is down in the gateway. Carry them clear before closing it." % a.name if float(a.hp) <= 0 else "Gate is occupied. Step clear before closing it.")
+					return true
+		state.open = not state.open
+		rebuild_routes()
+		return true
+	return false
 
 
 func _garden_context(_world: RefCounted) -> String:
