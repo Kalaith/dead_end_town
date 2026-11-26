@@ -18,12 +18,15 @@ Keep separate results for preparation, combat and travel in
 
 ## Readiness the ending bot still cannot reach (26 November 2026, see PROGRESS)
 
-- [ ] **The office ends with Mara and Paige down, away from home.** On seed 1 both
-  lie at about (130-170, 2180), outside the home lot ("Down - carry to shelter"),
-  when the bot turns to the boss; the bot now names them in its readiness line.
-  Find what downs them there, then teach the bot the player's recovery: carry
-  each to the home shelter (`companion_rescue.gd`, `carrying.gd`) and start home
-  rest at the porch (`home_rest.gd`, needs food and a safe home).
+- [ ] **The office starts with Mara and Paige already down.** They fall in the
+  suburb's boss fight and travel brings them into the office still down, at the
+  arrival point (130-170, 2180). The bot can now recover a casualty (lift with a
+  held E, carry to the home porch, start home rest; only while the area's boss
+  is alive), but in the office it reclaims first and later cannot route back to
+  the arrival point (gives up on `lift paige` at (341, 1058)). Decide whether a
+  team downed at a boss should travel at all, or have the bot carry them to the
+  first held shelter right after arriving; then rerun seeds 1-3.
+
 - [ ] **The works' `parts_store` never joins home**: `parts_store_crossing` stays an
   uncontrolled yard on seeds 1-3, and the bot gives up on the `gatehouse_yard_office`
   passage ("Secure both yards and clear the passage"). Find whether the bot is

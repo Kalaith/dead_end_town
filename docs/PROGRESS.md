@@ -490,3 +490,7 @@ Still needing development (second look, most important first):
 - Seeds 1-3 all reach the ending with readiness met in the suburb (prepare / boss / exit: 329/83/3, 384/79/3, 346/73/4 s). The office is connected and prepared on every seed and then asks to recover the downed team at home; the works still cannot join `parts_store` (`parts_store_crossing`, uncontrolled yard). Both are in TODO.
 - The office's `car_park` blocker and the seed 2 office stall recorded earlier today no longer reproduce now that the suburb plays out differently; neither was explained.
 
+## 26 November 2026: the ending bot recovers casualties
+
+- `tools/bot_ending.gd` recovers downed survivors as a player does while an area's boss is alive: lift (E, then hold E for `carry_seconds`), carry to the home porch and put down (E), start home rest at the porch and wait; a casualty being carried goes home before any reclaim step (carrying, the player cannot clear a yard). Readiness lines name who is down and where. Seeds 1-3 reach the ending; the suburb is ready on each. The office still ends with Mara and Paige down: they arrive already down from the suburb's boss fight and the bot cannot route back to them once it has reclaimed (TODO).
+

@@ -26,6 +26,7 @@ const FoodGrowing = preload("res://scripts/sim/food_growing.gd")
 const WorkOrders = preload("res://scripts/sim/work_orders.gd")
 const WorkRecipes = preload("res://scripts/sim/work_recipes.gd")
 const HomeRest = preload("res://scripts/sim/home_rest.gd")
+const Carrying = preload("res://scripts/sim/carrying.gd")
 ## Simulated seconds an area may spend connecting its yards before the bot goes for the boss anyway.
 const CONNECT_SECONDS: float = 600.0
 ## Simulated seconds an area may spend preparing (garden, workshop, equipment) before the bot goes for the boss anyway.
@@ -127,6 +128,9 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 		var target: Vector2 = boss.pos if alive else Boss.exit_rect(world.catalog).get_center()
 		var label: String = "boss" if alive else "exit"
 		var step: Dictionary = {} if rush else _reclaim_step(world)
+		# A casualty on the player's back goes home first: carrying, the player cannot clear a yard.
+		if Carrying.occupied(world):
+			step = _recovery_steps(world)[0]
 		if step.is_empty() and not rush:
 			if not report.has("connect_" + world.area):
 				report["connect_" + world.area] = world.elapsed
@@ -169,7 +173,17 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 		var foe: Dictionary = _fight(world)
 		var fighting: bool = not foe.is_empty()
 		var foe_hp: float = float(foe.get("hp", 0.0))
-		if not step.is_empty() and bool(step.get("equip", false)) and bool(step.act) and not fighting:
+		var holding: bool = false
+		if not step.is_empty() and bool(step.get("hold", false)) and bool(step.act) and not fighting:
+			world.move_input = Vector2.ZERO
+			if str(world.carry.target).is_empty():
+				world.interact()
+			world.interacting = true
+			holding = true
+		elif not step.is_empty() and bool(step.get("rest", false)) and bool(step.act) and not fighting:
+			world.move_input = Vector2.ZERO
+			HomeRest.start(world)
+		elif not step.is_empty() and bool(step.get("equip", false)) and bool(step.act) and not fighting:
 			world.move_input = Vector2.ZERO
 			_equip_player(world)
 		elif not step.is_empty() and str(step.get("work", "")) == "work" and bool(step.act) and not fighting:
@@ -194,7 +208,9 @@ func _play_area(world: RefCounted, report: Dictionary) -> String:
 		if trace and fmod(world.elapsed, 60.0) < STEP:
 			print("      %ds %s at %s, %s %d px, last note: %s" % [int(world.elapsed), world.area, str(world.player.pos.round()), objective, int(distance), str(world.messages.back()) if not world.messages.is_empty() else ""])
 		world.step(STEP)
-		world.release_interact()
+		if not holding:
+			world.interacting = false
+			world.release_interact()
 		# A fight that lands blows is progress, and so is work that advances; one that cannot is a stall.
 		if fighting and float(foe.hp) < foe_hp:
 			since_progress = 0.0
@@ -254,7 +270,7 @@ func _scavenge_step(world: RefCounted) -> Dictionary:
 
 
 func _prepare_wants(world: RefCounted) -> Array[Dictionary]:
-	var steps: Array[Dictionary] = []
+	var steps: Array[Dictionary] = _recovery_steps(world)
 	if SliceObjective._wants(world, "garden"):
 		var garden: Vector2 = Routes.point(world.definition("garden").site)
 		var at_garden: bool = world.player.pos.distance_to(garden) < 40.0
@@ -278,6 +294,34 @@ func _prepare_wants(world: RefCounted) -> Array[Dictionary]:
 			steps.append({"label": "restore armour", "pos": bench, "act": at_bench, "work": "work"})
 		elif _gear_missing(world):
 			steps.append({"label": "deploy equipment", "pos": bench, "act": at_bench, "equip": true})
+	return steps
+
+
+## Downed survivors, as a player recovers them: lift each one (E, then hold E),
+## carry them to the home porch and put them down (E), then start home rest at
+## the porch and wait while it heals them.
+func _recovery_steps(world: RefCounted) -> Array[Dictionary]:
+	var steps: Array[Dictionary] = []
+	var porch: Vector2 = Routes.point(world.definition("home").site)
+	var at_porch: bool = world.player.pos.distance_to(porch) < 40.0
+	if Carrying.occupied(world):
+		steps.append({"label": "carry %s home" % world.carry.patient, "pos": porch, "act": at_porch})
+		return steps
+	# Recovery is part of readiness for the boss; once the boss is down the way out is open.
+	var boss: Dictionary = Boss.find(world)
+	if boss.is_empty() or float(boss.hp) <= 0:
+		return steps
+	var away: Array = world.survivors.filter(func(a: Dictionary) -> bool: return float(a.hp) <= 0 and not HomeRest.present(world, a))
+	if not away.is_empty():
+		away.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return world.player.pos.distance_to(a.pos) < world.player.pos.distance_to(b.pos))
+		var patient: Dictionary = away[0]
+		steps.append({"label": "lift " + str(patient.id), "pos": patient.pos, "act": world.player.pos.distance_to(patient.pos) < float(world.balance.carry_range) - 15.0, "hold": true})
+		return steps
+	var home_down: bool = world.survivors.any(func(a: Dictionary) -> bool: return float(a.hp) <= 0)
+	if home_down and world.home_rest.patients.is_empty():
+		steps.append({"label": "rest at home", "pos": porch, "act": at_porch, "rest": true})
+	elif not world.home_rest.patients.is_empty():
+		steps.append({"label": "wait for home rest", "pos": porch, "act": false})
 	return steps
 
 
@@ -450,9 +494,12 @@ func _connect_steps(world: RefCounted) -> Array[Dictionary]:
 	return steps
 
 
-## Work done on every open project, so a bot standing at a build counts as making progress.
+## Work done on every open project, so a bot standing at a build counts as making progress; lifting a
+## casualty and resting at home count too.
 func _work_done(world: RefCounted) -> float:
-	var total: float = 0.0
+	var total: float = float(world.carry.progress)
+	for value: Variant in world.home_rest.patients.values():
+		total += float(value)
 	for order: Dictionary in world.orders.sites.values():
 		total += float(order.work_done)
 	for state: Dictionary in world.roadworks.values():
