@@ -18,10 +18,12 @@ Keep separate results for preparation, combat and travel in
 
 ## Readiness the ending bot still cannot reach (26 November 2026, see PROGRESS)
 
-- [ ] **The office ends with the team down at home.** On seeds 1-3 the office is
-  connected and prepared, but readiness asks to "Recover the downed team at home
-  before the watch". Find who goes down and why, then teach the bot the recovery a
-  player would do (or fix the cause if a survivor should not fall there).
+- [ ] **The office ends with Mara and Paige down, away from home.** On seed 1 both
+  lie at about (130-170, 2180), outside the home lot ("Down - carry to shelter"),
+  when the bot turns to the boss; the bot now names them in its readiness line.
+  Find what downs them there, then teach the bot the player's recovery: carry
+  each to the home shelter (`companion_rescue.gd`, `carrying.gd`) and start home
+  rest at the porch (`home_rest.gd`, needs food and a safe home).
 - [ ] **The works' `parts_store` never joins home**: `parts_store_crossing` stays an
   uncontrolled yard on seeds 1-3, and the bot gives up on the `gatehouse_yard_office`
   passage ("Secure both yards and clear the passage"). Find whether the bot is

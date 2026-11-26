@@ -25,6 +25,7 @@ const Equipment = preload("res://scripts/sim/equipment.gd")
 const FoodGrowing = preload("res://scripts/sim/food_growing.gd")
 const WorkOrders = preload("res://scripts/sim/work_orders.gd")
 const WorkRecipes = preload("res://scripts/sim/work_recipes.gd")
+const HomeRest = preload("res://scripts/sim/home_rest.gd")
 ## Simulated seconds an area may spend connecting its yards before the bot goes for the boss anyway.
 const CONNECT_SECONDS: float = 600.0
 ## Simulated seconds an area may spend preparing (garden, workshop, equipment) before the bot goes for the boss anyway.
@@ -319,6 +320,12 @@ func _blocker(world: RefCounted, unmet: String, skipped: Array) -> String:
 				if not reason.is_empty():
 					return "lot %s via %s (%s)" % [id, d.id, reason]
 		return "lot " + id
+	if unmet.begins_with("Recover the downed team"):
+		var down: Array = []
+		for a: Dictionary in world.survivors:
+			if float(a.hp) <= 0:
+				down.append("%s at %s (%s, %s)" % [a.id, str(a.pos.round()), "home" if HomeRest.present(world, a) else "away", str(a.get("activity", ""))])
+		return "down: " + ", ".join(down)
 	var labels: Array = _prepare_steps(world).map(func(step: Dictionary) -> String: return str(step.label))
 	var gave_up: Array = skipped.filter(func(label: String) -> bool: return label in labels)
 	if not gave_up.is_empty():
