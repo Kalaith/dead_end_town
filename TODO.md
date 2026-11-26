@@ -26,11 +26,8 @@ Keep separate results for preparation, combat and travel in
   the arrival point (gives up on `lift paige` at (341, 1058)). Decide whether a
   team downed at a boss should travel at all, or have the bot carry them to the
   first held shelter right after arriving; then rerun seeds 1-3.
-
-- [ ] **The works' `parts_store` never joins home**: `parts_store_crossing` stays an
-  uncontrolled yard on seeds 1-3, and the bot gives up on the `gatehouse_yard_office`
-  passage ("Secure both yards and clear the passage"). Find whether the bot is
-  missing a lot to take or the link cannot be made.
+  They stay down into the works too (arrival 130-170, 1400): it is now the only
+  unmet readiness there on seeds 1-3.
 
 ## Rules that still hold
 

@@ -458,6 +458,12 @@ func _connect_steps(world: RefCounted) -> Array[Dictionary]:
 			"hostile in corridor":
 				steps.append({"label": "clear " + d.id, "pos": _nearest_in(world, Routes.rectangle(d.area)), "act": false})
 			"passage not built":
+				# Working the gate needs the corridor and the ground round it clear
+				# (passage_danger_range), wider than the corridor the link reason checks.
+				if not Neighbourhood.safe_work(world, d):
+					var around: Rect2 = Routes.rectangle(d.area).grow(float(world.balance.passage_danger_range))
+					steps.append({"label": "clear round " + d.id, "pos": _nearest_in(world, around), "act": false})
+					continue
 				var site: Vector2 = Routes.point(d.sites[0])
 				var here: bool = world.player.pos.distance_to(site) < 30.0
 				if world.passages[d.id].started:
