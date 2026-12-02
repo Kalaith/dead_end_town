@@ -17,11 +17,11 @@ func tour() -> void:
 	world.player.pos = home + Vector2(270, 200)
 	await seconds(0.6)
 	await shot("carry_casualty_marked")
-	_key(true)
+	InputFeed.send(InputFeed.action("interact", true))
 	await seconds(0.5)
 	await shot("carry_lifting")
 	await seconds(2.0)
-	_key(false)
+	InputFeed.send(InputFeed.action("interact", false))
 	await seconds(0.3)
 	world.player.pos = home + Vector2(330, 160)
 	await seconds(0.6)
@@ -29,16 +29,6 @@ func tour() -> void:
 	world.player.pos = home + Vector2(20, 30)
 	await seconds(0.6)
 	await shot("carry_dropoff_ready")
-	_key(true)
-	await frames(3)
-	_key(false)
+	await press_action("interact", 3, 0)
 	await seconds(0.6)
 	await shot("carry_dropped")
-
-
-## E as a real engine event, so the game sees both the press and the release.
-func _key(pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = "interact"
-	event.pressed = pressed
-	Input.parse_input_event(event)
