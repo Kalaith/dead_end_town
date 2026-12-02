@@ -17,6 +17,10 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[hatchery]
+
+capture/size="1920x1080"
+
 [input]
 ui_accept={"deadzone":0.5,"events":[Object(InputEventKey,"keycode":4194309),Object(InputEventKey,"keycode":4194310),Object(InputEventKey,"keycode":32),Object(InputEventJoypadButton,"device":-1,"button_index":0,"pressed":false)]}
 ui_cancel={"deadzone":0.5,"events":[Object(InputEventKey,"keycode":4194305),Object(InputEventJoypadButton,"device":-1,"button_index":1,"pressed":false)]}
