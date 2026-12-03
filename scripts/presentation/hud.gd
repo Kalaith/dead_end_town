@@ -24,6 +24,7 @@ const SaveSlots = preload("res://scripts/core/save_slots.gd")
 const Captions = preload("res://scripts/presentation/captions.gd")
 const SlotControls = preload("res://scripts/presentation/slot_controls.gd")
 const CreditsPage = preload("res://addons/hatchery/ui/credits_page.gd")
+const TITLE_ART = preload("res://assets/art/title_screen.png")
 signal rescue_requested(task: String)
 signal medicine_requested(mode: String, target: int, reserve: int)
 signal medicine_cancelled
@@ -73,6 +74,8 @@ var slot_button: Button
 var slot_controls: HBoxContainer
 var captions: VBoxContainer
 var pause_title: Label
+var title_backdrop: TextureRect
+var opening: bool = false
 var readiness: Label
 var first_button: Button
 var last_message: String = ""
@@ -125,6 +128,7 @@ func _ready() -> void:
 	captions = Captions.new()
 	captions.setup(kit)
 	add_child(captions)
+	_build_title_backdrop()
 	_build_menu()
 	resized.connect(_layout)
 	_layout()
@@ -151,9 +155,28 @@ func _pin(control: Control, corner: Vector2, rect: Rect2) -> void:
 	control.offset_bottom = rect.position.y + rect.size.y
 
 
-## The pause menu grows with the screen (880 wide at 1280, up to 1240) and stays centred.
+## The text-free artwork sits behind the opening menu and never intercepts input.
+func _build_title_backdrop() -> void:
+	title_backdrop = TextureRect.new()
+	title_backdrop.texture = TITLE_ART
+	title_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	title_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_backdrop.hide()
+	add_child(title_backdrop)
+	title_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## Keep the illustrated opening left-aligned; the normal pause menu stays centred.
 func _layout() -> void:
 	if menu == null:
+		return
+	if opening:
+		var margin: float = clampf(size.x * 0.038, 24.0, 72.0)
+		var width: float = minf(clampf(size.x * 0.42, 620.0, 780.0), size.x - margin * 2.0)
+		var height: float = minf(size.y - 48.0, 620.0)
+		menu.size = Vector2(maxf(width, 0.0), maxf(height, 0.0))
+		menu.position = Vector2(margin, (size.y - menu.size.y) / 2.0).floor()
 		return
 	var extent := Vector2(clampf(size.x - 400.0, 880.0, 1240.0), maxf(size.y - 96.0, 480.0))
 	menu.position = ((size - extent) / 2.0).floor()
@@ -320,6 +343,7 @@ func refresh(world: RefCounted, paused: bool, dt: float = 0.0) -> void:
 	defeat_menu.refresh(world, menu_status.text)
 	ending_menu.refresh(world)
 	menu.visible = paused and world.rescue_intro.is_empty() and not world.defeat_pending and not world.campaign_ended
+	title_backdrop.visible = menu.visible and opening
 
 
 func _toggle_tips() -> void:
@@ -353,7 +377,11 @@ func _goal(world: RefCounted) -> String:
 
 
 func show_menu(intro: bool = false) -> void:
+	opening = intro
 	menu.visible = true
+	title_backdrop.visible = intro
+	_layout()
 	pause_title.text = "DEAD END TOWN" if intro else "PAUSED"
+	pause_title.add_theme_font_size_override("font_size", 42 if intro else 24)
 	first_button.text = "Begin" if intro else "Resume"
 	first_button.grab_focus()
