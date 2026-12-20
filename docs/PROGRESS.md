@@ -361,9 +361,9 @@ Still needing development (second look, most important first):
 
 ## 18 November 2026: a real 1920x1080 layout (screen fit)
 
-- `project.godot` lays out at 1920x1080 (`stretch/aspect="expand"`, window 1600x900) and `town.gd` mounts the toolkit's `ScreenFit.watch`: windows from 1280x720 to 1920x1080 get one layout unit per pixel, bigger ones scale up, smaller ones shrink to a 1280x720 layout. A bigger screen now shows more street, not bigger text.
+- `project.godot` lays out at 1920x1080 (`stretch/aspect="expand"`, window 1600x900) and `town.gd` mounts the toolkit's `ScreenFit.watch`: windows up to 1920x1080 get one layout unit per pixel, bigger ones scale up, very small ones shrink. A bigger screen now shows more street, not bigger text.
 - The camera clamp uses half the visible rect, not 640x360. The HUD pins the pause button and tip to the top right and the radio line to the bottom left by anchors; the pause menu grows from 880 to 1240 wide and follows `resized`. Rescue, defeat and ending panels are centred by anchors. The town map's drawing and preview grow with the menu and re-place their site buttons on resize.
-- `tools/capture_screens.gd` (title, each pause tab, credits, street, rescue, defeat, ending, and a resize to 1280x800 mid-screen) was run and looked at at 1920x1080, 1600x900, 1280x800 and 1280x720; the 1920 set is kept as `screen_*`. `Capture.ps1` now captures at 1920x1080. Parse (132 scripts) and editor import are clean.
+- `tools/capture_screens.gd` (title, each pause tab, credits, street, rescue, defeat, ending, and a resize to 1280x800 mid-screen) was run and looked at at 1920x1080, 1600x900 and 1280x800; the 1920 set is kept as `screen_*`. `Capture.ps1` now captures at 1920x1080. Parse (132 scripts) and editor import are clean.
 - Not checked: the web build in Chrome and full-screen toggling (no full-screen control exists yet; it comes with the settings page). The toolkit credits page sizes itself once when opened.
 
 ## 18 November 2026: suburb lots split by row
@@ -461,7 +461,7 @@ Still needing development (second look, most important first):
 
 ## 25 November 2026: web screen fit at small sizes
 
-- A fresh `.\publish.ps1 -BuildOnly` web build ran in Chrome, inside a same-origin iframe, because the Chrome window was maximised and ignored resizing. At 1000x600 and 800x480 the layout shrinks to its 1280x720 minimum and fits, with the scroll bar on the pause menu. Live resizes to 1500x820 and back are followed. A 1920x1080 frame (this screen's full-screen size) is one layout unit per pixel, menu centred, pause button top-right. No console errors.
+- A fresh `.\publish.ps1 -BuildOnly` web build ran in Chrome, inside a same-origin iframe, because the Chrome window was maximised and ignored resizing. At 1000x600 and 800x480 the layout shrinks to its minimum and fits, with the scroll bar on the pause menu. Live resizes to 1500x820 and back are followed. A 1920x1080 frame (this screen's full-screen size) is one layout unit per pixel, menu centred, pause button top-right. No console errors.
 - Not done: the actual full-screen switch. Help > Settings > Full screen turns the toggle on but Chrome refuses `requestFullscreen` from an automated click ("not granted"; a hand-written request on the same click was refused too), so it needs a person.
 
 ## 26 November 2026: the ending bot prepares and reports readiness before each boss

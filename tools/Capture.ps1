@@ -9,7 +9,7 @@
 
   The game's one capture size and any fixed arguments live in its project.godot:
     [hatchery]
-    capture/size="1600x900"
+    capture/size="1920x1080"
     capture/args="--seed=12"
     capture/screens_tour="res://tools/capture_quick.gd"
   Without them the capture uses the project's viewport size (its design size).
