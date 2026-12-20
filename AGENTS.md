@@ -4,7 +4,7 @@ A top-down street survival game: named survivors, home defence and reclaiming pr
 
 - **Read first:** `README.md`, `docs/01-game-design.md`, `docs/PROGRESS.md`.
 - **Look up when relevant:** `docs/PROJECT_NOTES.md` (invariants, layout, checks, analytics).
-- **Screen resolution:** 1920x1080, and readable down to 1280x720. Compatibility renderer.
+- **Screen resolution:** 1920x1080. Compatibility renderer.
 
 ## Shared WebHatchery Godot standards
 

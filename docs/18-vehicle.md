@@ -36,7 +36,7 @@ The reward is quicker travel along a cleared street with the player's two select
 | Combat | No attacks, shooting, ramming, crushing or turret role from seats |
 | Engine noise | Radius 450 px, lifetime 2 s; one source refreshed once/second while moving |
 
-Drive in continuous simulation, with the same pause boundary as walking. Camera follows the driver and shows sufficient stopping distance at 1280×720. Approaching an obstacle stops movement at contact without bounce, pushing, damage or clipping. Living/downed people, zombies, fences, buildings, gates and barricades all block the swept footprint; no high-speed tunnelling. Opening a gate does not guarantee it is wide enough for the van.
+Drive in continuous simulation, with the same pause boundary as walking. Camera follows the driver and shows sufficient stopping distance at 1920×1080. Approaching an obstacle stops movement at contact without bounce, pushing, damage or clipping. Living/downed people, zombies, fences, buildings, gates and barricades all block the swept footprint; no high-speed tunnelling. Opening a gate does not guarantee it is wide enough for the van.
 
 Every map column needs a usable road parking bay with separate pedestrian access. The depot bay connects to the road without driving through a porch or narrow yard passage. Preserve existing barrier geometry and foot routes: road lines can block the van, requiring a stop and walk or deliberate dismantling. Yard passages are pedestrian routes. Never widen or remove an existing defence automatically for driving.
 

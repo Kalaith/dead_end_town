@@ -1,6 +1,6 @@
 # Godot implementation contracts
 
-Full game architecture built from the existing slice, not a replacement-engine proposal. Godot 4.7.2 standard, Compatibility, 1280×720. This design-only pass does not change scripts, JSON, saves, toolkit or project settings. API documentation is not re-researched; these contracts describe project-owned responsibilities.
+Full game architecture built from the existing slice, not a replacement-engine proposal. Godot 4.7.2 standard, Compatibility, 1920×1080. This design-only pass does not change scripts, JSON, saves, toolkit or project settings. API documentation is not re-researched; these contracts describe project-owned responsibilities.
 
 ## Retain the authoritative layers
 

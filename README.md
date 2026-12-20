@@ -65,7 +65,7 @@ Explorable interiors, audio, production art, noise-driven zombies, general build
 
 ## Run from source
 
-Godot **4.7.2**, Compatibility renderer, desktop keyboard and mouse, 1280x720. No export is needed.
+Godot **4.7.2**, Compatibility renderer, desktop keyboard and mouse, 1920x1080. No export is needed.
 
 ```powershell
 # First checkout: recreate the ignored shared-toolkit junction (../godot_toolkit).

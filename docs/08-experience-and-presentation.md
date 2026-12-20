@@ -71,7 +71,7 @@ Survivors need four/eight-direction readable movement/attack poses, hit/downed/c
 
 Zombies need the tells in 14 and clear death silhouettes; no blood/gore is required for mechanics. Puddles use a patterned rim and animated surface. Heavy attacks use a lane/brace pose rather than relying on red alone. Keep foreground roofs from covering a threat marker.
 
-Art pipeline gate: one survivor in bat, sword/shield and iron states; one room with roof fade; one Brute/Runner tell; one passage's four states at 1280×720. Inspect before commissioning the full catalogue. The current procedural drawing remains until this gate succeeds.
+Art pipeline gate: one survivor in bat, sword/shield and iron states; one room with roof fade; one Brute/Runner tell; one passage's four states at 1920×1080. Inspect before commissioning the full catalogue. The current procedural drawing remains until this gate succeeds.
 
 ## Audio scope
 

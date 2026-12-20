@@ -25,7 +25,7 @@ The emotional progression is trapped → capable → connected → dependable. P
 
 | Area | Full game decision |
 | --- | --- |
-| Format | Godot 4.7.2, Compatibility, desktop keyboard/mouse, 1280×720 reference view |
+| Format | Godot 4.7.2, Compatibility, desktop keyboard/mouse, 1920×1080 reference view |
 | Campaign | One authored town, 24 properties in four six-property districts |
 | Duration target | 2–3 hours for a first core campaign; 2.5–4 with optional sites; 1–2 on replay |
 | People | Protagonist plus eight named survivors; player plus at most two followers |
