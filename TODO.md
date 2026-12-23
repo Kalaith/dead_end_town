@@ -11,7 +11,7 @@ Keep separate results for preparation, combat and travel in
   claimed yards, survivors and carried equipment after Continue. Cover the return from a
   damaged primary save with the existing save/travel checks.
 
-- [ ] Exercise the packaged town. Build locally with `publish.ps1 -BuildOnly`, extract the
+- [ ] Exercise the packaged town. Build locally with `publish.ps1 -BuildOnly -Windows`, extract the
   Windows package into an empty folder, and use scripted input to start a game, save, quit
   and Continue. Record the executable hash, restored area and startup or exit errors in
   `docs/PROGRESS.md`.

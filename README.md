@@ -82,7 +82,7 @@ Play the current greybox at [webhatchery.au](https://webhatchery.au/games/dead_e
 `publish.json` and `export_presets.cfg` configure Web and Windows release builds through the shared toolkit. JSON content is included recursively; development tools and documentation are excluded. FTP credentials and deployment roots remain in the external `D:\WebHatchery\.env` file.
 
 ```powershell
-./publish.ps1 -BuildOnly
+./publish.ps1 -BuildOnly -Windows   # without -Windows, web only
 # Only publish when explicitly requested:
 ./publish.ps1 -Production -FTP -SkipBuild
 ```
