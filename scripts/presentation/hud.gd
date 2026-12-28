@@ -76,6 +76,11 @@ var captions: VBoxContainer
 var pause_title: Label
 var title_backdrop: TextureRect
 var opening: bool = false
+var title_panel: PanelContainer
+var continue_button: Button
+var new_game_button: Button
+var settings_button: Button
+var pause_button: Button
 var readiness: Label
 var first_button: Button
 var last_message: String = ""
@@ -102,10 +107,10 @@ func _ready() -> void:
 	stats = kit.label("", 18, Color("ffac82"))
 	stats.position = Vector2(20, 60)
 	add_child(stats)
-	var pause: Button = kit.button("Ⅱ", func() -> void: requested.emit("menu"))
-	_pin(pause, Vector2(1, 0), Rect2(-60, 16, 44, 40))
-	pause.tooltip_text = "Pause (Esc)"
-	add_child(pause)
+	pause_button = kit.button("Ⅱ", func() -> void: requested.emit("menu"))
+	_pin(pause_button, Vector2(1, 0), Rect2(-60, 16, 44, 40))
+	pause_button.tooltip_text = "Pause (Esc)"
+	add_child(pause_button)
 	context_label = kit.label("", 17, Color("dfb36e"))
 	context_label.position = Vector2(20, 100)
 	add_child(context_label)
@@ -155,22 +160,53 @@ func _pin(control: Control, corner: Vector2, rect: Rect2) -> void:
 	control.offset_bottom = rect.position.y + rect.size.y
 
 
-## The text-free artwork sits behind the opening menu and never intercepts input.
+## The backdrop blocks clicks on gameplay controls behind the title.
 func _build_title_backdrop() -> void:
 	title_backdrop = TextureRect.new()
 	title_backdrop.texture = TITLE_ART
 	title_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	title_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	title_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	title_backdrop.hide()
 	add_child(title_backdrop)
 	title_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title_panel = PanelContainer.new()
+	title_backdrop.add_child(title_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	title_panel.add_child(column)
+	var heading: Label = kit.heading("DEAD END TOWN", 46)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(heading)
+	continue_button = kit.button("Continue", func() -> void: requested.emit("continue"))
+	new_game_button = kit.button("New Game", func() -> void: requested.emit("resume"))
+	settings_button = kit.button("Settings", open_settings)
+	var exit_button: Button = kit.button("Exit Game", func() -> void: get_tree().quit())
+	for button: Button in [continue_button, new_game_button, settings_button, exit_button]:
+		button.custom_minimum_size.y = 58
+		column.add_child(button)
+	title_panel.hide()
+
+
+func show_title(can_continue: bool) -> void:
+	continue_button.disabled = not can_continue
+	title_panel.show()
+	title_backdrop.show()
+	pause_button.hide()
+	menu.hide()
+	_layout()
+	if can_continue:
+		continue_button.grab_focus()
+	else:
+		new_game_button.grab_focus()
 
 
 ## Keep the illustrated opening left-aligned; the normal pause menu stays centred.
 func _layout() -> void:
 	if menu == null:
 		return
+	title_panel.size = Vector2(460, title_panel.get_combined_minimum_size().y)
+	title_panel.position = Vector2(72, floorf((size.y - title_panel.size.y) / 2.0))
 	if opening:
 		var margin: float = clampf(size.x * 0.038, 24.0, 72.0)
 		var width: float = minf(clampf(size.x * 0.42, 620.0, 780.0), size.x - margin * 2.0)
@@ -202,7 +238,7 @@ func _build_menu() -> void:
 	scroll.add_child(column)
 	pause_title = kit.heading("DEAD END TOWN", 24)
 	column.add_child(pause_title)
-	first_button = kit.button("Begin", func() -> void: requested.emit("resume"), true)
+	first_button = kit.button("Resume", func() -> void: requested.emit("resume"), true)
 	column.add_child(first_button)
 	var tabs := HBoxContainer.new()
 	column.add_child(tabs)
@@ -342,8 +378,11 @@ func refresh(world: RefCounted, paused: bool, dt: float = 0.0) -> void:
 	rescue_menu.visible = rescue_menu.visible and not world.defeat_pending and not world.campaign_ended
 	defeat_menu.refresh(world, menu_status.text)
 	ending_menu.refresh(world)
-	menu.visible = paused and world.rescue_intro.is_empty() and not world.defeat_pending and not world.campaign_ended
-	title_backdrop.visible = menu.visible and opening
+	if not paused:
+		title_panel.hide()
+	pause_button.visible = not title_panel.visible
+	menu.visible = not title_panel.visible and paused and world.rescue_intro.is_empty() and not world.defeat_pending and not world.campaign_ended
+	title_backdrop.visible = title_panel.visible or (menu.visible and opening)
 
 
 func _toggle_tips() -> void:
@@ -377,11 +416,12 @@ func _goal(world: RefCounted) -> String:
 
 
 func show_menu(intro: bool = false) -> void:
+	title_panel.hide()
 	opening = intro
 	menu.visible = true
 	title_backdrop.visible = intro
 	_layout()
 	pause_title.text = "DEAD END TOWN" if intro else "PAUSED"
 	pause_title.add_theme_font_size_override("font_size", 42 if intro else 24)
-	first_button.text = "Begin" if intro else "Resume"
+	first_button.text = "Step out" if intro else "Resume"
 	first_button.grab_focus()

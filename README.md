@@ -57,7 +57,7 @@ Hold the original four yards (home, garden, library and garage), give each a pro
 
 The world pauses on the opening screen and in any menu. The pause menu separates supplies/objectives, team, production, equipment, known routes and help into small pages. The street uses a small health bar, an ammo count when armed, urgent threat alerts and short nearby action/cost prompts. Flags, windows, crops and bars show state; detailed supplies and orders stay in pause.
 
-Saving is explicit from the pause menu and stored at `user://street.json`. Reopening starts a fresh street until you choose Load. Damaged saves fall back to a backup, and older save versions migrate automatically.
+Save from the pause menu in one of three slots. **Continue** opens the selected slot or the next available slot if that one cannot be loaded. It stays disabled when no save can be loaded. **New Game** starts in the suburb and leaves existing saves untouched until you save. Damaged saves fall back to a backup, and older save versions migrate automatically.
 
 ## Not in the slice
 

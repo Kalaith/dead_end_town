@@ -54,6 +54,11 @@ var _milestone_poll: float = MILESTONE_POLL_SECONDS
 var _campaign_open: bool = false
 
 
+var continued_world: RefCounted
+var continued_save: RefCounted
+var continued_slot: int
+
+
 ## Keeps the visible view inside the area, centring any axis the area is smaller than.
 func _camera_target() -> Vector2:
 	var bounds := Vector2(float(world.catalog.bounds[0]), float(world.catalog.bounds[1]))
@@ -100,18 +105,44 @@ func _ready() -> void:
 	hud.work_prioritised.connect(prioritise_work)
 	hud.assignment_requested.connect(assign_survivor)
 	hud.equipment_requested.connect(equip)
-	hud.show_menu(true)
-	hud.refresh(world, paused)
 	slot = clampi(int(hud.settings.values.slot), 1, SaveSlots.COUNT)
 	save_state = SaveState.new(world.catalog, SaveSlots.path(slot))
 	save_state.store.enabled = storage_enabled
 	_show_slot()
-	# Loading is explicit, so opening the prototype cannot overwrite a run.
-	if storage_enabled:
-		_open_saved_area()
+	var can_continue: bool = storage_enabled and _find_continue()
+	if storage_enabled and continued_slot != slot:
+		# Keep the store's damaged-save protections active for New Game.
 		save_state.store.load_data()
-		if not save_state.store.last_error.is_empty():
-			hud.menu_status.text = save_state.store.last_error
+		hud.menu_status.text = save_state.store.last_error
+	hud.show_title(can_continue)
+	hud.refresh(world, paused)
+
+
+## Validate separately so a save in another area never changes the starting street.
+func _find_continue() -> bool:
+	var candidate: int = slot
+	for index: int in range(SaveSlots.COUNT):
+		var path: String = SaveSlots.path(candidate)
+		for file: String in [path, path + SaveSlots.AtomicFile.BAK]:
+			if not FileAccess.file_exists(file):
+				continue
+			var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+			if not raw is Dictionary or not raw.get("area") is String:
+				continue
+			var data: Dictionary = world.catalog if raw.area == world.area else Catalog.read(raw.area)
+			if data.is_empty():
+				continue
+			var reader := SaveState.new(data, path)
+			var saved: Dictionary = reader.store.load_data()
+			if saved.is_empty():
+				continue
+			continued_world = reader.restore(saved)
+			if continued_world != null:
+				continued_slot = candidate
+				continued_save = reader
+				return true
+		candidate = SaveSlots.next(candidate)
+	return false
 
 
 func _process(dt: float) -> void:
@@ -237,6 +268,30 @@ func _shortcut(value: String) -> void:
 
 
 func command(value: String) -> void:
+	if hud.title_panel.visible:
+		if value == "menu":
+			return
+		if value == "continue":
+			if continued_world == null:
+				return
+			slot = continued_slot
+			_enter(continued_world, continued_world.catalog)
+			save_state = continued_save
+			hud.settings.set_value("slot", slot)
+			hud.settings.save_settings()
+			_show_slot()
+			hud.menu_status.text = save_state.store.last_error
+			hud.title_panel.hide()
+			paused = world.defeat_pending or world.campaign_ended or not world.rescue_intro.is_empty()
+			resume_after_rescue = not world.rescue_intro.is_empty()
+			hud.refresh(world, paused)
+			continued_world = null
+			continued_save = null
+			return
+		if value == "resume":
+			continued_world = null
+			continued_save = null
+			hud.title_panel.hide()
 	if value != "save":
 		overwrite_ok = false
 	if world.campaign_ended:
@@ -357,7 +412,6 @@ func _travel(area_id: String) -> void:
 	paused = true
 	hud.show_menu(true)
 	hud.pause_title.text = str(data.area.name).to_upper()
-	hud.first_button.text = "Step out"
 	hud.menu_status.text = "Arrived. Save to keep this place; resume when ready."
 
 
