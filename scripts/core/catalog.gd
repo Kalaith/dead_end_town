@@ -101,6 +101,14 @@ static func problems(data: Dictionary) -> Array[String]:
 			rules.number_between(data.balance, key, 1.0, 10000.0)
 		for key: String in ["player_start", "mara_start", "home_respawn", "home_alert_center"]:
 			rules.vec2(data.balance, key)
+		rules.number_between(data.balance, "crowd_size", 2, 100)
+		if not Rules.whole(data.balance.get("crowd_size")):
+			errors.append("Crowd size must be a whole number.")
+		for key: String in ["crowd_radius", "flank_radius", "sidestep_distance"]:
+			rules.number_between(data.balance, key, 1, 1000)
+		rules.number_between(data.balance, "flank_angle", 90, 180)
+		for key: String in ["crowd_approach_speed", "crowd_backstep_speed"]:
+			rules.number_between(data.balance, key, 0.01, 1.0)
 		rules.number_between(data.balance, "zombie_notice_range", 29.0, 10000.0)
 		rules.number_between(data.balance, "roam_seed", 1, 2147483647)
 		rules.number_between(data.balance, "settle_percent", 0, 100)

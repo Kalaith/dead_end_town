@@ -512,3 +512,8 @@ Still needing development (second look, most important first):
 
 - Free survivors can leave routine work to retrieve a downed teammate from a clear street. They check both legs and bring the patient home for shared care. The player can still lift someone or give a direct rescue order.
 - `check_auto_rescue` covers a shut gate, danger between clear endpoints, retry, interruption during transport, volunteer selection, player priority, saving mid-carry, delivery and full recovery. A second case brings someone home with no food, then queues revival behind an existing paid rest.
+
+## Fighting while outnumbered
+
+- Survivors slow their approach to a crowd, step away between swings and seek a gap when flanked. They keep their current orders. Injury recovery remains separate.
+- `check_combat_spacing` compares three and four attackers, checks that the fighter finishes the fight locally, and exercises flanking, facing, fences and spit. Crowd size, range, flanking angle and movement speeds live in `data/street/balance.json`.

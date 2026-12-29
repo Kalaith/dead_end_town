@@ -1,4 +1,5 @@
 extends RefCounted
+const Spacing = preload("res://scripts/sim/combat_spacing.gd")
 const HomeRest = preload("res://scripts/sim/home_rest.gd")
 const Screecher = preload("res://scripts/sim/screecher.gd")
 const Spitter = preload("res://scripts/sim/spitter.gd")
@@ -110,20 +111,58 @@ static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 		"Build", "Garden", "Workshop", "Ammo":
 			anchor = world.routes.point(world.definition(a.job).site)
 	var target: Dictionary = {}
+	var threats: Array[Dictionary] = []
 	var best: float = 220 if a.order == "Engage" or (free and guarding) else 150
-	for z: Dictionary in world.zombies:
-		var distance: float = a.pos.distance_to(z.pos)
-		if not Firearms.civilian(a) and float(z.hp) > 0 and distance < best and (free or z.pos.distance_to(anchor) < 180 or distance < 90) and world.routes.line_clear(a.pos, z.pos, true):
-			target = z
-			best = distance
+	if not Firearms.civilian(a):
+		for z: Dictionary in world.zombies:
+			var distance: float = a.pos.distance_to(z.pos)
+			if z.hp <= 0 or distance > maxf(best, world.balance.crowd_radius):
+				continue
+			if not world.routes.line_clear(a.pos, z.pos, true):
+				continue
+			# Barricades allow a strike over the top but keep the pack from closing in.
+			if distance <= world.balance.crowd_radius and world.routes.barriers_clear(a.pos, z.pos):
+				threats.append(z)
+			if distance < best and (free or z.pos.distance_to(anchor) < 180 or distance < 90):
+				target = z
+				best = distance
+	var crowded: bool = threats.size() >= int(world.balance.crowd_size)
+	# A patrol can see the group before its usual engagement distance. Approach
+	# the nearest edge slowly instead of sprinting at a more distant patrol mark.
+	if free and crowded and target.is_empty():
+		best = INF
+		for z: Dictionary in threats:
+			var distance: float = a.pos.distance_to(z.pos)
+			if distance < best:
+				best = distance
+				target = z
 	if not target.is_empty():
 		a.activity = "Defending"
-		if best < float(Equipment.stats(world, a).reach):
+		var reach: float = Equipment.stats(world, a).reach
+		var flanked: bool = Spacing.flanked(world, a.pos, threats)
+		var speed: float = _survivor_speed(world, a)
+		if best < reach:
 			strike(world, a, a.pos.direction_to(target.pos))
-		elif a.order not in ["Guard", "Roadguard"] or (a.order == "Guard" and target.pos.y < Routes.point(world.balance.home_alert_center).y - GUARD_LINE_INSET):
-			_walk(world, a, target.pos, dt, _survivor_speed(world, a))
+		if flanked or (crowded and best < reach + 20.0 and a.cooldown > 0):
+			var gap: Vector2 = Spacing.opening(world, a.pos, threats)
+			if gap != a.pos:
+				a.activity = "Breaking out" if flanked else "Giving ground"
+				_walk(world, a, gap, dt, speed * float(world.balance.crowd_backstep_speed))
+				# Keep a shield facing the pack between swings.
+				if a.swing <= 0:
+					a.facing = a.pos.direction_to(target.pos)
+			return
+		if best < reach:
+			return
+		if a.order not in ["Guard", "Roadguard"] or (a.order == "Guard" and target.pos.y < Routes.point(world.balance.home_alert_center).y - GUARD_LINE_INSET):
+			if crowded:
+				a.activity = "Keeping distance"
+				if a.cooldown > 0:
+					return
+				speed *= float(world.balance.crowd_approach_speed)
+			_walk(world, a, target.pos, dt, speed)
 		elif a.order == "Roadguard" and a.pos.distance_to(anchor) > 4:
-			_walk(world, a, anchor, dt, _survivor_speed(world, a))
+			_walk(world, a, anchor, dt, speed)
 		return
 	# A low barricade allows a gate guard to hit the attacker leaning over it.
 	if guarding and not world.properties.home.open:

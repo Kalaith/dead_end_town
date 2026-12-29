@@ -137,9 +137,14 @@ func _open_cell(cell: Vector2i, pos: Vector2) -> Vector2i:
 
 
 func line_clear(from: Vector2, to: Vector2, over_low_barriers: bool = false) -> bool:
-	var obstacles: Array[Rect2] = walls.duplicate()
-	if not over_low_barriers:
-		obstacles.append_array(road_walls)
+	return _unblocked(from, to, walls) and (over_low_barriers or barriers_clear(from, to))
+
+
+func barriers_clear(from: Vector2, to: Vector2) -> bool:
+	return _unblocked(from, to, road_walls)
+
+
+static func _unblocked(from: Vector2, to: Vector2, obstacles: Array[Rect2]) -> bool:
 	for wall: Rect2 in obstacles:
 		if Geometry2D.segment_intersects_segment(from, to, wall.position, Vector2(wall.end.x, wall.position.y)) != null:
 			return false

@@ -29,6 +29,12 @@ Whole-team shortcuts affect recruited, standing non-carried survivors. Ellis map
 
 On target death or invalidity, reevaluate within the existing order boundary. Companions do not loot, claim, chase across town, spend medicine or approve new buildings. A blocked order shows one reason and keeps a safe anchor. Formation uses distinct offsets so people do not overlap at a narrow gate.
 
+## Fighting a crowd
+
+Survivors normally stand and swing against one to three zombies in front of them. Four or more visible attackers within 210 pixels slow their approach. Once in reach they strike and give ground during the weapon cooldown. A pair closing from directions at least 115 degrees apart within 120 pixels also prompts a move through a gap. Attackers behind a solid wall or low barricade do not count toward the group.
+
+Fighters look for a short walkable step away from the closest threats, avoiding bite range, incoming spit and pools. They keep facing the nearest attacker between swings. This movement preserves the current assignment and ends as pressure eases. The separate injury threshold still determines when someone heads home.
+
 ## Guards and trusted defence
 
 A guard has a post, protected side, detection area, leash, primary weapon, ranged-ammo policy and retreat point. Guards prefer the nearest immediate threat attacking their line; a winding-up Screecher/Spitter in reachable range is next priority. Otherwise use nearest valid hostile. Reevaluate at bounded intervals, not every animation frame.
