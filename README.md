@@ -49,7 +49,7 @@ Hold the original four yards (home, garden, library and garage), give each a pro
 | Hold R | Repair or build at the nearest gate, passage, barricade or porch project |
 | Q | Collect a secured building's spare timber |
 | 1 / 2 / 3 / 4 | Whole team: Follow / Hold / Engage / Resume home duty (Ellis never fights or guards) |
-| F | Pause for individual orders; loadouts have their own page |
+| Team button / F | Choose Follow me, Stay here or Go home for each survivor. More orders covers jobs and rescue. At the home porch, choose Heal to start rest for injured people at home. |
 | J | Pause for approved work and bullet production (after discovery) |
 | M | Pause for the known-town map; select a seen site for route conditions |
 | G | Post a survivor at a nearby barricade |

@@ -1,4 +1,5 @@
 extends Node2D
+const HomeRest = preload("res://scripts/sim/home_rest.gd")
 const Medicine = preload("res://scripts/sim/medicine.gd")
 const Facility = preload("res://scripts/sim/facility.gd")
 const Defeat = preload("res://scripts/sim/defeat.gd")
@@ -335,6 +336,11 @@ func command(value: String) -> void:
 			hud.show_menu()
 			hud.show_section("Town")
 			hud.refresh(world, true)
+		"heal":
+			if HomeRest.start(world):
+				hud.menu_status.text = ""
+				paused = false
+			hud.refresh(world, paused)
 		"team":
 			paused = true
 			hud.refresh(world, paused)
@@ -461,6 +467,8 @@ func _open_saved_area() -> void:
 
 func assign_survivor(id: String, task: String) -> void:
 	var okay: bool = world.assign_survivor(id, task)
+	if okay:
+		world.tips.ordered = true
 	hud.menu_status.text = "" if okay else world.messages.back()
 	hud.refresh(world, paused)
 

@@ -4,6 +4,7 @@ const SettingsHost = preload("res://addons/hatchery/ui/settings_host.gd")
 const DefeatMenu = preload("res://scripts/presentation/defeat_menu.gd")
 const EndingMenu = preload("res://scripts/presentation/ending_menu.gd")
 const Carrying = preload("res://scripts/sim/carrying.gd")
+const HomeRest = preload("res://scripts/sim/home_rest.gd")
 const Tips = preload("res://scripts/sim/tips.gd")
 const Facility = preload("res://scripts/sim/facility.gd")
 const RescueMenu = preload("res://scripts/presentation/rescue_menu.gd")
@@ -81,6 +82,7 @@ var continue_button: Button
 var new_game_button: Button
 var settings_button: Button
 var pause_button: Button
+var team_button: Button
 var readiness: Label
 var first_button: Button
 var last_message: String = ""
@@ -111,6 +113,9 @@ func _ready() -> void:
 	_pin(pause_button, Vector2(1, 0), Rect2(-60, 16, 44, 40))
 	pause_button.tooltip_text = "Pause (Esc)"
 	add_child(pause_button)
+	team_button = kit.button("Team", func() -> void: requested.emit("team"))
+	_pin(team_button, Vector2(1, 0), Rect2(-164, 16, 96, 40))
+	add_child(team_button)
 	context_label = kit.label("", 17, Color("dfb36e"))
 	context_label.position = Vector2(20, 100)
 	add_child(context_label)
@@ -261,6 +266,8 @@ func _build_menu() -> void:
 	town_map = TownMap.new()
 	sections.Town.add_child(town_map)
 	team_orders = TeamOrders.new()
+	team_orders.build(kit)
+	team_orders.heal.connect(func() -> void: requested.emit("heal"))
 	sections.Team.add_child(team_orders)
 	team_orders.assigned.connect(func(id: String, task: String) -> void: assignment_requested.emit(id, task))
 	equipment_menu = EquipmentMenu.new()
@@ -336,6 +343,7 @@ func refresh(world: RefCounted, paused: bool, dt: float = 0.0) -> void:
 		stats.text = "Home lost"
 	stats.visible = not paused and not stats.text.is_empty()
 	live_status.visible = not paused
+	team_button.visible = not paused
 	objective.text = "NEXT / " + SliceObjective.next(world)
 	supplies.text = "STOCKPILE / %d materials     %d food\n%s" % [world.materials, world.food, Provisions.summary(world)]
 	if Facility.state(world, "clinic").looted:
@@ -346,7 +354,8 @@ func refresh(world: RefCounted, paused: bool, dt: float = 0.0) -> void:
 	context_label.visible = not paused and not context_label.text.is_empty()
 	var tip: String = Tips.text(world, Tips.current(world))
 	tip_label.text = "TIP / " + tip
-	tip_panel.visible = tips_on and not paused and not tip.is_empty() and world.rescue_intro.is_empty() and not world.campaign_ended
+	var healing_here: bool = not world.home_rest.patients.is_empty() and HomeRest.at_porch(world)
+	tip_panel.visible = tips_on and not paused and not healing_here and not tip.is_empty() and world.rescue_intro.is_empty() and not world.campaign_ended
 	tip_log.text = "Tips follow what is happening, one at a time.\n\n" + ("Now: " + tip if not tip.is_empty() else "Nothing to teach right now.")
 	casualty_label.text = Carrying.roll(world)
 	casualty_label.visible = not paused and not casualty_label.text.is_empty()

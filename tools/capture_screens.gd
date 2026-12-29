@@ -15,6 +15,9 @@ func tour() -> void:
 	var town: Node = await open_scene("res://scenes/town.tscn", 20)
 	await seconds(0.4)
 	await shot("screen_title")
+	town.command("resume")
+	await frames(2)
+	town.command("menu")
 	for tab: String in ["Team", "Work", "Loadouts", "Town", "Help"]:
 		town.world.clinic.done = true
 		town.hud.refresh(town.world, true)

@@ -49,9 +49,8 @@ static func start(world: RefCounted) -> bool:
 		world.note("Need food for home rest.")
 		return false
 	var patients: Dictionary = {}
-	for a: Dictionary in [world.player] + world.survivors:
-		if present(world, a) and float(a.hp) < ceiling(world, mode):
-			patients[a.id] = 0.0
+	for a: Dictionary in eligible(world, mode):
+		patients[a.id] = 0.0
 	world.food -= int(world.balance.recovery_food)
 	world.home_rest = {"mode": mode, "patients": patients}
 	return true
@@ -77,6 +76,57 @@ static func step(world: RefCounted, dt: float) -> void:
 		world.home_rest = initial()
 
 
+static func eligible(world: RefCounted, mode: String) -> Array[Dictionary]:
+	var people: Array[Dictionary] = []
+	for a: Dictionary in [world.player] + world.survivors:
+		if present(world, a) and float(a.hp) < ceiling(world, mode):
+			people.append(a)
+	return people
+
+
+## One useful next step when the team cannot start healing yet.
+static func guidance(world: RefCounted) -> String:
+	if not world.home_rest.patients.is_empty():
+		if not safe(world):
+			return "Healing paused. Make home safe again."
+		for id: String in world.home_rest.patients:
+			var patient: Dictionary = Equipment.person(world, id)
+			if not present(world, patient):
+				return "Bring %s back home to finish healing." % patient.name
+		return context(world)
+	if Carrying.occupied(world):
+		return "Put the injured survivor down at the home porch."
+	if not next_mode(world).is_empty():
+		if not safe(world):
+			return "Secure home before healing."
+		if not at_porch(world):
+			var site: Vector2 = Routes.point(world.definition("home").site)
+			return "Go to the home porch to heal (%d m %s)." % [int(world.player.pos.distance_to(site) / 10.0), Carrying.compass(world.player.pos, site)]
+		if world.food < int(world.balance.recovery_food):
+			return "Healing needs %d food. You have %d." % [int(world.balance.recovery_food), world.food]
+		return ""
+	for a: Dictionary in Carrying.casualties(world):
+		if Carrying.carried(world, a.id):
+			return "%s is being carried to safety." % a.name
+		if float(a.hp) <= 0:
+			return "Carry %s home or choose Rescue under another survivor’s orders." % a.name
+		if a.order == "Home":
+			return "%s is heading home. Meet them at the porch to heal." % a.name
+		return "Bring %s home to heal at the porch." % a.name
+	return "Return to the home porch to heal yourself." if float(world.player.hp) < float(world.balance.player_health) else ""
+
+
+static func action(world: RefCounted) -> String:
+	var mode: String = next_mode(world)
+	if mode.is_empty() or not world.home_rest.patients.is_empty():
+		return ""
+	var people: Array[Dictionary] = eligible(world, mode)
+	var who: String = "%d people" % people.size()
+	if people.size() == 1:
+		who = "yourself" if people[0].id == "you" else str(people[0].name)
+	return "Heal %s to %d HP · %d food · %ds" % [who, int(ceiling(world, mode)), int(world.balance.recovery_food), int(world.balance.home_rest_seconds)]
+
+
 static func context(world: RefCounted) -> String:
 	if not world.home_rest.patients.is_empty():
 		var progress: float = float(world.balance.home_rest_seconds)
@@ -85,6 +135,12 @@ static func context(world: RefCounted) -> String:
 			if present(world, Equipment.person(world, id)):
 				found = true
 				progress = minf(progress, float(world.home_rest.patients[id]))
-		return "Rest · %d%%" % int(100 * progress / float(world.balance.home_rest_seconds)) if found else "Rest waiting"
-	var mode: String = next_mode(world)
-	return "" if mode.is_empty() else "E %s · %d food" % ["Recover" if mode == "recover" else "Heal", int(world.balance.recovery_food)]
+		return "Healing · %d%%" % int(100 * progress / float(world.balance.home_rest_seconds)) if found and safe(world) else "Healing paused"
+	var label: String = action(world)
+	if label.is_empty():
+		return ""
+	if not safe(world):
+		return "Secure home before healing."
+	if world.food < int(world.balance.recovery_food):
+		return "Healing needs %d food." % int(world.balance.recovery_food)
+	return "E " + label
