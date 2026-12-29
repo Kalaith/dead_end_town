@@ -22,8 +22,10 @@ static func content(data: Dictionary, errors: Array[String]) -> void:
 			errors.append("Survivors need their implemented introduction text.")
 		if not d.get("line") is String or (d.id != "mara" and str(d.line).is_empty()):
 			errors.append("Rescues need a discovery line.")
-		if d.get("order") not in ["Guard", "Follow", "Hold"] or d.get("duty") not in ["home", "hold"]:
+		if d.get("order") not in ["Idle", "Hold"] or d.get("duty") != "general":
 			errors.append("Invalid starting survivor assignment.")
+		if d.get("preference") not in ["defence", "building", "farming", "clinic", "ammo"] or not Rules.finite(d.get("retreat_health")) or d.retreat_health < 0 or d.retreat_health >= 100:
+			errors.append("Invalid survivor preference or retreat threshold.")
 		# A rescue site is a facility kind, shared by every area; an area that has the facility must have it available.
 		if d.get("site") == "search":
 			continue
@@ -35,8 +37,6 @@ static func content(data: Dictionary, errors: Array[String]) -> void:
 			errors.append("Each survivor needs a unique implemented rescue site.")
 		else:
 			sites.append(d.site)
-		if d.id == "ellis" and (d.order != "Follow" or d.duty != "hold"):
-			errors.append("Ellis starts following and returns to shelter, never guard duty.")
 	if sites != ["home", "library", "residence", "clinic", "greenhouse"]:
 		errors.append("Preserve the authored home, library, east-house and clinic rescues.")
 

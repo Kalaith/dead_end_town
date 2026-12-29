@@ -1,5 +1,6 @@
 extends VBoxContainer
 ## Keep movement in reach and collect specialist jobs in one picker.
+const Roster = preload("res://scripts/sim/roster.gd")
 const HomeRest = preload("res://scripts/sim/home_rest.gd")
 const QUICK = {"follow": "Follow me", "hold": "Stay here", "home": "Go home"}
 const HINTS = {"follow": "Follow you as you move.", "hold": "Stay at their current position.", "home": "Return home and guard the gate."}
@@ -39,6 +40,9 @@ func refresh(world: RefCounted) -> void:
 		row.signature = signature
 		var equipment: String = Equipment.description(world, a)
 		row.status.text = "%s / %d health / %s" % [a.name, int(a.hp), equipment]
+		var profile: Dictionary = Roster.definition(world.catalog, a.id)
+		var temperament: String = "Daredevil" if profile.retreat_health == 0 else "Retreats at %d HP" % int(profile.retreat_health)
+		row.status.text += "\nPrefers %s · %s" % [profile.preference, temperament]
 		if a.activity not in ["Ready", "Follow", "Hold", "Guard", "Home"] and not str(a.activity).begins_with("Heading to "):
 			row.status.text += "\n" + str(a.activity)
 		var picker: OptionButton = row.picker

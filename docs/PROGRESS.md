@@ -500,3 +500,9 @@ Still needing development (second look, most important first):
   - Bot: it fetches a team that arrived down as soon as home is held and clear, keeps walking (no fighting) while carrying, and goes round to the outside of a shut yard's gate to open it.
   Seeds 1-3 reach the ending; seeds 2 and 3 are ready in every area, seed 1 in the suburb and the works (its office boss came at 64 s with home not held: TODO). `sim_checks` 23/23.
 - Readiness met in every area on seeds 1-3 (2026-11-26). Seed 1's office home was overrun and lost while the team was carried in; the bot never retook home (its reclaim step skipped home). It now clears and claims a lost home first. Claiming then exposed a game trap: with a casualty down at home's porch, E started a lift before any porch action, so a lost home could not be claimed back and the casualty had nowhere held to go. E at a lost, clear home's porch now claims it first (`World.interact`); `check_rescue_feel` asserts it (fails on the old code). `sim_checks` 23/23; seeds 1-3 reach the ending ready before every boss.
+
+## Survivor autonomy
+
+- Act freely lets survivors choose work by need and preference. Team shows the preference, retreat threshold and current activity. Direct orders remain available.
+- The new `check_autonomy` scenario exercises a disconnected recruit, physical farming, a manual override and replacement worker, retreat, the meal reserve, saving and resuming care, and Paige fighting while injured.
+- The Team tour checks the movement buttons, paid recovery, automatic second rest and Oliver's rescue choice. See [Team](verification/screen_pause_team.png) and [recruitment](verification/team_recruit.png).

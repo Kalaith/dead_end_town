@@ -53,7 +53,9 @@ Her identity remains visible through armour via scarf/glasses/portrait accent. D
 
 ## Roles and everyday autonomy
 
-Each person has one persistent primary assignment, one optional destination and one current activity/block reason. Role is a policy, not an occupation lock. Gardeners tend the selected facility; builders finish approved work; a medic treats present queued patients; mechanics execute approved equipment recipes; guards hold an assigned line. General worker follows the priority policy in 04.
+Each person has one persistent primary assignment, one optional destination and one current activity/block reason. Role is a policy, not an occupation lock. Gardeners tend the selected facility; builders finish approved work; a medic treats present queued patients; mechanics execute approved equipment recipes; guards hold an assigned line. Act freely follows the priority policy in 04. The Team screen shows the preference and retreat threshold from `data/street/survivors.json`. New survivors begin with free choice or a rescue prompt. Existing saves keep their current orders.
+
+Below or at their retreat threshold, standing survivors break contact and head home. They release work they chose themselves. Direct orders wait until full health, with rescue and field treatment allowed to finish first. Paid clinic patients can stay for care at the clinic. At a safe home, a wounded survivor starts shared rest only if the next meal remains covered. A zero threshold makes Paige a daredevil who will fight until downed. Ellis remains a civilian.
 
 Emergency shelter temporarily overrides work and resumes it afterward. Guard duty is never replaced by a routine job. Follower membership pauses home work without deleting its configured role; returning home can resume it. A downed/carried person consumes a roster meal portion but contributes no labour or defence.
 

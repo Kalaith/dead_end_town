@@ -1,5 +1,6 @@
 extends "res://addons/hatchery/testing/capture_runner.gd"
 ## Exercise live Team controls in a disposable street.
+const Roster = preload("res://scripts/sim/roster.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 const HomeRest = preload("res://scripts/sim/home_rest.gd")
 
@@ -48,9 +49,19 @@ func tour() -> void:
 	if mara.hp != float(world.balance.home_recover_health):
 		push_error("Mara did not recover.")
 		failed = true
-	await tap_control(town.hud.team_button, 1, 5)
-	await tap_control(team.heal_button, 1, 5)
+	await frames(5)
+	if not world.home_rest.patients.has(mara.id):
+		push_error("Mara should start her second rest herself.")
+		failed = true
 	HomeRest.step(world, float(world.balance.home_rest_seconds))
 	if mara.hp != float(world.balance.survivor_health) or world.food != food - 2 * int(world.balance.recovery_food):
 		push_error("The second rest should finish healing Mara.")
+		failed = true
+	world.properties.greenhouse.looted = true
+	Roster.recruit(world, "oliver")
+	await frames(8)
+	await shot("team_recruit")
+	await tap_control(town.hud.rescue_menu.auto_button, 1, 5)
+	if not world.rescue_intro.is_empty() or Roster.person(world, "oliver").duty.role != "general":
+		push_error("The recruit should be free to choose work.")
 		failed = true

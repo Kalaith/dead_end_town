@@ -24,7 +24,7 @@ static func options(world: RefCounted, a: Dictionary = {}) -> Array[Dictionary]:
 		{"id": "hold", "label": "Hold current position"},
 		{"id": "engage", "label": "Engage nearby threats"},
 		{"id": "builder", "label": "Builder: approved projects"},
-		{"id": "general", "label": "General worker"},
+		{"id": "general", "label": "Act freely"},
 	]
 	if Facility.state(world, "munitions").claimed:
 		result.append({"id": "ammo", "label": "Craft bullets (%d materials / %d bullets)" % [int(world.catalog.firearm.material_cost), int(world.catalog.firearm.batch_bullets)]})

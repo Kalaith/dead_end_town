@@ -1,4 +1,5 @@
 extends RefCounted
+const Provisions = preload("res://scripts/sim/provisions.gd")
 const Carrying = preload("res://scripts/sim/carrying.gd")
 const Equipment = preload("res://scripts/sim/equipment.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
@@ -48,12 +49,26 @@ static func start(world: RefCounted) -> bool:
 	if world.food < int(world.balance.recovery_food):
 		world.note("Need food for home rest.")
 		return false
+	_pay(world, mode)
+	return true
+
+
+## A standing survivor can initiate the same shared rest without the player at the porch.
+static func request_rest(world: RefCounted, a: Dictionary) -> String:
+	if not world.home_rest.patients.is_empty():
+		return "Resting at home" if world.home_rest.patients.has(a.id) else "Waiting for the next rest"
+	if world.food < int(world.balance.recovery_food) + Provisions.meal_cost(world):
+		return "Saving the next meal · need food to rest"
+	_pay(world, next_mode(world))
+	return "Resting at home" if world.home_rest.patients.has(a.id) else "Waiting for the next rest"
+
+
+static func _pay(world: RefCounted, mode: String) -> void:
 	var patients: Dictionary = {}
 	for a: Dictionary in eligible(world, mode):
 		patients[a.id] = 0.0
 	world.food -= int(world.balance.recovery_food)
 	world.home_rest = {"mode": mode, "patients": patients}
-	return true
 
 
 static func step(world: RefCounted, dt: float) -> void:

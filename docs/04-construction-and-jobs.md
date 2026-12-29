@@ -47,7 +47,7 @@ Each survivor has a primary role and optional selected site. Guard/follower assi
 | 5 | Routine role production/maintenance | Stock cap/reserve applies |
 | 6 | General safe work or idle | Never scavenge infected space autonomously |
 
-Builder: approved construction then permitted repairs. Grower: selected garden/greenhouse/allotment. Mechanic: approved equipment, then bullet/shell production if selected. Medic: queued present patients then selected medicine batches. General worker: critical safe repair, priority project, food below target, explicit production order, then idle. No need for a separate hauler.
+Builder: approved construction then permitted repairs. Grower: selected garden/greenhouse/allotment. Mechanic: approved equipment, then bullet/shell production if selected. Medic: queued present patients then selected medicine batches. Act freely gives critical paid repairs first priority, followed by marked projects. For ordinary work, available people compare their preferences with approved construction, needed crops, paid clinic care and requested production. A free fighter watches home or defends nearby people between jobs. No need for a separate hauler.
 
 The policy does not commandeer someone already on a different explicit role. A grower keeps tending while another person restores the clinic. Completing one project releases its lease, retains primary role and looks for the next permitted task. One-off orders can explicitly return to previous role.
 

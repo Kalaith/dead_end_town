@@ -5,105 +5,121 @@
       "id": "mara",
       "name": "Mara",
       "site": "home",
-      "order": "Guard",
-      "duty": "home",
+      "order": "Idle",
+      "duty": "general",
       "line": "",
       "offset": [
         0,
         0
       ],
-      "intro": ""
+      "intro": "",
+      "preference": "defence",
+      "retreat_health": 55
     },
     {
       "id": "paige",
       "name": "Paige",
       "site": "library",
-      "order": "Follow",
-      "duty": "home",
+      "order": "Idle",
+      "duty": "general",
       "line": "Paige rescued. 'Next time, I want to be the one holding the door.'",
       "offset": [
         35,
         0
       ],
-      "intro": ""
+      "intro": "",
+      "preference": "defence",
+      "retreat_health": 0
     },
     {
       "id": "ellis",
       "name": "Ellis",
       "site": "residence",
-      "order": "Follow",
-      "duty": "hold",
+      "order": "Idle",
+      "duty": "general",
       "line": "Ellis rescued: 'Take my pistol and six bullets. I can work, but I can't fight or guard.' Right click to shoot; left click still swings.",
       "offset": [
         35,
         0
       ],
-      "intro": ""
+      "intro": "",
+      "preference": "ammo",
+      "retreat_health": 80
     },
     {
       "id": "june",
       "name": "June",
       "site": "clinic",
       "order": "Hold",
-      "duty": "home",
+      "duty": "general",
       "line": "June joins the team.",
       "offset": [
         35,
         0
       ],
-      "intro": "I kept the medicine safe.\nLet's get this place working."
+      "intro": "I kept the medicine safe.\nLet's get this place working.",
+      "preference": "clinic",
+      "retreat_health": 70
     },
     {
       "id": "oliver",
       "name": "Oliver",
       "site": "greenhouse",
       "order": "Hold",
-      "duty": "home",
+      "duty": "general",
       "line": "Oliver joins the team.",
       "offset": [
         35,
         0
       ],
-      "intro": "The plants made it through. So did I.\nGive me a safe route and we can feed everyone."
+      "intro": "The plants made it through. So did I.\nGive me a safe route and we can feed everyone.",
+      "preference": "farming",
+      "retreat_health": 65
     },
     {
       "id": "theo",
       "name": "Theo",
       "site": "search",
       "order": "Hold",
-      "duty": "home",
+      "duty": "general",
       "line": "Theo joins the team: 'I know every road in this district. Point me and I will keep watch.'",
       "offset": [
         35,
         0
       ],
-      "intro": "Delivery driver. I sheltered here when it started.\nI can hold a post or stay at your shoulder."
+      "intro": "Delivery driver. I sheltered here when it started.\nI can hold a post or stay at your shoulder.",
+      "preference": "defence",
+      "retreat_health": 45
     },
     {
       "id": "nia",
       "name": "Nia",
       "site": "search",
       "order": "Hold",
-      "duty": "home",
+      "duty": "general",
       "line": "Nia joins the team: 'Give me a safe route and I will get the power back on.'",
       "offset": [
         35,
         0
       ],
-      "intro": "Electrical technician. I like to explain a repair once,\nthen do it."
+      "intro": "Electrical technician. I like to explain a repair once,\nthen do it.",
+      "preference": "building",
+      "retreat_health": 60
     },
     {
       "id": "rowan",
       "name": "Rowan",
       "site": "search",
       "order": "Hold",
-      "duty": "home",
+      "duty": "general",
       "line": "Rowan joins the team: 'I know where everything useful is kept. Let me help.'",
       "offset": [
         35,
         0
       ],
-      "intro": "Community-centre caretaker. I have keys to half this place.\nPut me where I am useful."
+      "intro": "Community-centre caretaker. I have keys to half this place.\nPut me where I am useful.",
+      "preference": "building",
+      "retreat_health": 60
     }
   ]
 }

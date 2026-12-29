@@ -3,7 +3,7 @@ const Roster = preload("res://scripts/sim/roster.gd")
 signal chosen(task: String)
 var heading: Label
 var dialogue: Label
-var hold_button: Button
+var auto_button: Button
 var home_button: Button
 var current: String = ""
 
@@ -27,14 +27,14 @@ func _ready() -> void:
 	column.add_child(dialogue)
 	var actions := HBoxContainer.new()
 	column.add_child(actions)
-	for entry: Array in [["Hold here", "hold"], ["Follow me", "follow"], ["Return home", "home"]]:
+	for entry: Array in [["Act freely", "general"], ["Hold here", "hold"], ["Follow me", "follow"], ["Return home", "home"]]:
 		var button := Button.new()
 		button.text = entry[0]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(func() -> void: chosen.emit(entry[1]))
 		actions.add_child(button)
-		if entry[1] == "hold":
-			hold_button = button
+		if entry[1] == "general":
+			auto_button = button
 		if entry[1] == "home":
 			home_button = button
 
@@ -51,4 +51,4 @@ func refresh(world: RefCounted) -> void:
 	home_button.tooltip_text = "Secure a protected home route first" if home_button.disabled else ""
 	if current != world.rescue_intro:
 		current = world.rescue_intro
-		hold_button.grab_focus()
+		auto_button.grab_focus()

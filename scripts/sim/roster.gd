@@ -6,10 +6,7 @@ const Jobs = preload("res://scripts/sim/jobs.gd")
 
 
 static func definition(catalog: Dictionary, id: String) -> Dictionary:
-	for d: Dictionary in catalog.survivors:
-		if d.id == id:
-			return d
-	return {}
+	return Jobs.profile(catalog, id)
 
 
 ## The lot that holds a survivor: a facility kind for the first five, or the lot whose search names them.
@@ -71,7 +68,7 @@ static func catch_up(world: RefCounted) -> Array[String]:
 
 static func dismiss(world: RefCounted, task: String) -> bool:
 	var d: Dictionary = definition(world.catalog, world.rescue_intro)
-	if d.is_empty() or task not in ["hold", "follow", "home"]:
+	if d.is_empty() or task not in ["hold", "follow", "home", "general"]:
 		return false
 	if task == "home" and not world.safe_connected(lot(world.catalog, d)):
 		return false

@@ -10,6 +10,8 @@ static func valid(data: Dictionary, catalog: Dictionary) -> bool:
 		var duty: Variant = a.get("duty")
 		if not duty is Dictionary or not duty.get("temporary") is bool:
 			return false
+		if not duty.get("recovering", false) is bool or not duty.get("automatic", false) is bool:
+			return false
 		if not _task(duty.get("role"), a, data, catalog):
 			return false
 		if duty.temporary:

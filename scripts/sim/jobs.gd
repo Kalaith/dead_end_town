@@ -1,5 +1,8 @@
 extends RefCounted
 ## Persistent duties and temporary work. Guard/follower orders never join this queue.
+const Neighbourhood = preload("res://scripts/sim/neighbourhood.gd")
+const Production = preload("res://scripts/sim/production.gd")
+const Equipment = preload("res://scripts/sim/equipment.gd")
 const FoodGrowing = preload("res://scripts/sim/food_growing.gd")
 const Facility = preload("res://scripts/sim/facility.gd")
 const Medicine = preload("res://scripts/sim/medicine.gd")
@@ -55,6 +58,7 @@ static func temporary(task: String) -> bool:
 
 
 static func remember(world: RefCounted, a: Dictionary, task: String) -> void:
+	a.duty.automatic = false
 	for order: Dictionary in world.orders.sites.values():
 		if WorkOrders.pending(order) and order.executor == a.id:
 			order.executor = ""
@@ -161,6 +165,7 @@ static func _take(world: RefCounted, a: Dictionary, task: String) -> bool:
 	if not world.assign_survivor(a.id, task, false):
 		return false
 	a.duty = saved
+	a.duty.automatic = false
 	if not saved.temporary:
 		a.duty.return_task = previous
 		a.duty.return_anchor = anchor
@@ -198,42 +203,95 @@ static func _safe(world: RefCounted, order: Dictionary, a: Dictionary) -> bool:
 	return true
 
 
-static func _choose(world: RefCounted, a: Dictionary) -> String:
-	var candidates: Array[Dictionary] = []
+static func profile(catalog: Dictionary, id: String) -> Dictionary:
+	for d: Dictionary in catalog.survivors:
+		if d.id == id:
+			return d
+	return {}
+
+
+static func _available(world: RefCounted, task: String) -> bool:
+	var site: String = "munitions" if task == "ammo" else task
+	if not Facility.state(world, site).looted:
+		return false
+	match task:
+		"garden", "greenhouse":
+			return FoodGrowing.needed(world, task) and world.safe_connected(site)
+		"ammo":
+			return (WorkOrders.pending(WorkOrders.current(world, "munitions")) or Production.start_reason(world).is_empty()) and world.safe_connected(site)
+		"clinic":
+			if not world.clinic.done or not world.safe_connected(site):
+				return false
+			for id: String in world.clinic.patients:
+				if Equipment.person(world, id).pos.distance_to(Routes.point(world.definition(site).site)) < 70:
+					return true
+			return Medicine.pending(world) or Medicine.start_reason(world).is_empty()
+	return false
+
+
+static func _specialty(task: String) -> String:
+	if task in ["garden", "greenhouse"]:
+		return "farming"
+	return task if task in ["ammo", "clinic"] else "building"
+
+
+## Compare everyone ready to choose together, so roster order cannot grab a farmer's bed.
+static func _dispatch(world: RefCounted, ready: Array[Dictionary]) -> void:
+	var taken: Dictionary = {}
+	for person: Dictionary in world.survivors:
+		if float(person.hp) > 0:
+			taken[current(world.catalog, person)] = true
+	var options: Array[Dictionary] = []
 	for order: Dictionary in world.orders.sites.values():
-		if not WorkOrders.pending(order) or order.kind == "production" or not _safe(world, order, a):
+		if not WorkOrders.pending(order) or order.kind == "production":
 			continue
 		var task: String = _task(order)
-		var occupied: bool = false
-		for other: Dictionary in world.survivors:
-			if other.id != a.id and float(other.hp) > 0 and current(world.catalog, other) == task:
-				occupied = true
-		if occupied:
+		# A driver taking a breather beside the van still owns this repair.
+		if task == "van" and world.player.pos.distance_to(Vector2(world.vehicle.x, world.vehicle.y)) <= float(world.catalog.vehicle.enter_range):
+			continue
+		if task.is_empty() or taken.has(task):
 			continue
 		var priority: int = 1 if order.priority else 2
 		if order.recipe in Repairs.IDS:
 			var d: Dictionary = Repairs.describe(world.catalog, order.target)
 			if Repairs.health(Repairs.state(world, d), d) < float(d.max) * 0.4:
 				priority = 0
-		if a.duty.role == "general" and priority == 2:
+		for a: Dictionary in ready:
+			if _safe(world, order, a):
+				options.append(_option(world, a, task, priority, int(order.sequence)))
+	var areas: Array[Rect2] = []
+	for task: String in ["greenhouse", "garden", "clinic", "ammo"]:
+		if taken.has(task) or not _available(world, task):
 			continue
-		candidates.append({"task": task, "priority": priority, "sequence": int(order.sequence), "id": order.id})
-	candidates.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+		if areas.is_empty():
+			areas = Neighbourhood.work_areas(world)
+		var site: Vector2 = Routes.point(world.definition("munitions" if task == "ammo" else task).site)
+		for a: Dictionary in ready:
+			if a.duty.role != "general":
+				continue
+			if world.routes.safe_travel_clear(a.pos, site, areas) or not world.routes.safe_waypoint(a.pos, site, areas).is_equal_approx(a.pos):
+				options.append(_option(world, a, task, 2, 0))
+	options.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
 		if left.priority != right.priority:
 			return int(left.priority) < int(right.priority)
-		return int(left.sequence) < int(right.sequence) if left.sequence != right.sequence else str(left.id) < str(right.id))
-	if not candidates.is_empty():
-		return candidates[0].task
-	if a.duty.role == "general":
-		for id: String in ["greenhouse", "garden"]:
-			var occupied: bool = world.survivors.any(func(other: Dictionary) -> bool: return other.id != a.id and float(other.hp) > 0 and other.job == id and other.order in ["Garden", "Greenhouse"])
-			if not occupied and FoodGrowing.needed(world, id) and world.safe_connected(id):
-				return id
-		if (world.production.mode == "once" or (world.production.mode == "repeat" and int(world.firearms.bullets) < int(world.production.target))) and Facility.state(world, "munitions").looted and world.safe_connected("munitions"):
-			return "ammo"
-		if world.clinic.done and world.safe_connected("clinic") and Medicine.needed(world):
-			return "clinic"
-	return ""
+		if left.matching != right.matching:
+			return left.matching
+		if left.defender != right.defender:
+			return not left.defender
+		if left.sequence != right.sequence:
+			return int(left.sequence) < int(right.sequence)
+		return str(left.key) < str(right.key))
+	for choice: Dictionary in options:
+		var a: Dictionary = choice.person
+		if a.order == "Idle" and not taken.has(choice.task) and _take(world, a, choice.task):
+			a.duty.automatic = true
+			taken[choice.task] = true
+
+
+static func _option(world: RefCounted, a: Dictionary, task: String, priority: int, sequence: int) -> Dictionary:
+	var preference: String = profile(world.catalog, a.id).preference
+	var matching: bool = a.duty.role == "builder" or preference == _specialty(task)
+	return {"defender": preference == "defence", "person": a, "task": task, "matching": matching, "priority": priority, "sequence": sequence, "key": task + ":" + str(a.id)}
 
 
 static func _needed(world: RefCounted, a: Dictionary) -> bool:
@@ -243,7 +301,7 @@ static func _needed(world: RefCounted, a: Dictionary) -> bool:
 	if task.begins_with("rescue:"):
 		return world.rescue_jobs.has(a.id)
 	for order: Dictionary in world.orders.sites.values():
-		if WorkOrders.pending(order) and _task(order) == task:
+		if WorkOrders.pending(order) and order.kind != "production" and _task(order) == task:
 			return true
 	if task.begins_with("work:"):
 		var s: Dictionary = world.roadworks.get(task.trim_prefix("work:"), {})
@@ -254,22 +312,34 @@ static func _needed(world: RefCounted, a: Dictionary) -> bool:
 	if task.begins_with("repair:"):
 		var s: Dictionary = world.properties.get(task.trim_prefix("repair:"), {})
 		return not s.is_empty() and float(s.gate_hp) < float(world.balance.gate_health)
+	if task in ["garden", "greenhouse", "clinic", "ammo"] and a.duty.get("automatic", false):
+		return _available(world, task)
 	if task == "greenhouse":
-		return world.greenhouse.started and (not world.greenhouse.done or (a.duty.return_task == "general" and FoodGrowing.needed(world, task)))
+		return world.greenhouse.started and not world.greenhouse.done
 	if task == "garden":
-		return world.garden_started and (not world.garden_done or (a.duty.return_task == "general" and FoodGrowing.needed(world, task)))
-	if task == "clinic" and a.duty.return_task == "general":
-		return Medicine.needed(world)
+		return world.garden_started and not world.garden_done
 	if task == "ammo":
 		return world.production.mode == "once" or (world.production.mode == "repeat" and int(world.firearms.bullets) < int(world.production.target))
 	return false
 
 
 static func step(world: RefCounted, dt: float) -> void:
+	var ready: Array[Dictionary] = []
+	var reconsider: bool = false
 	for a: Dictionary in world.survivors:
 		a.duty.retry = maxf(0.0, float(a.duty.retry) - dt)
 		a.duty.clear_left = maxf(0.0, float(a.duty.clear_left) - dt)
 		if float(a.hp) <= 0:
+			a.duty.recovering = false
+			continue
+		if float(a.hp) >= float(world.balance.survivor_health):
+			a.duty.recovering = false
+		elif a.order not in ["Rescue", "Field"] and float(a.hp) <= float(profile(world.catalog, a.id).retreat_health):
+			a.duty.recovering = true
+		if a.duty.get("recovering", false) and a.order not in ["Rescue", "Field"]:
+			if a.duty.get("automatic", false):
+				finish(world, a)
+			a.duty.clear_left = float(world.balance.work_clear_seconds)
 			continue
 		if a.order in ["Build", "Garden", "Workshop", "Roadwork", "Passage", "Repair", "Ammo", "Clinic", "Greenhouse", "Van"]:
 			for z: Dictionary in world.zombies:
@@ -281,10 +351,10 @@ static func step(world: RefCounted, dt: float) -> void:
 			var approved: bool = world.greenhouse.started if a.duty.role == "greenhouse" else world.clinic.started if a.duty.role == "clinic" else world.garden_started if a.duty.role == "garden" else world.workshop.started
 			if approved:
 				world.assign_survivor(a.id, a.duty.role, false)
-		if a.order != "Idle" or a.duty.role not in ["builder", "general"] or a.duty.retry > 0:
-			continue
-		a.duty.retry = float(world.balance.work_retry_seconds)
-		var task: String = _choose(world, a)
-		if task.is_empty():
-			continue
-		_take(world, a, task)
+		if a.order == "Idle" and a.duty.role in ["builder", "general"]:
+			ready.append(a)
+			reconsider = reconsider or a.duty.retry <= 0
+	if reconsider:
+		for a: Dictionary in ready:
+			a.duty.retry = float(world.balance.work_retry_seconds)
+		_dispatch(world, ready)
