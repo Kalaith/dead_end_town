@@ -138,7 +138,8 @@ static func _arrive(world: RefCounted, destination: RefCounted) -> void:
 		var spot: Vector2 = _arrival_spot(destination, door, i)
 		a.pos = spot
 		a.anchor = spot
-		a.order = "Follow"
+		var was_free: bool = a.duty.role == "general" and (a.order == "Idle" or a.duty.get("automatic", false))
+		a.order = "Idle" if was_free else "Follow"
 		a.activity = "Ready"
 		a.job = ""
 		Jobs.initialise(a, str(world.survivors[i].duty.role))

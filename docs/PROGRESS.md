@@ -505,4 +505,5 @@ Still needing development (second look, most important first):
 
 - Act freely lets survivors choose work by need and preference. Team shows the preference, retreat threshold and current activity. Direct orders remain available.
 - The new `check_autonomy` scenario exercises a disconnected recruit, physical farming, a manual override and replacement worker, retreat, the meal reserve, saving and resuming care, and Paige fighting while injured.
+- The no-orders check loads an older guard, verifies recovery with only the meal reserve, and watches Mara leave through the open gate and kill a distant zombie. It also checks that a new explicit guard assignment survives reload.
 - The Team tour checks the movement buttons, paid recovery, automatic second rest and Oliver's rescue choice. See [Team](verification/screen_pause_team.png) and [recruitment](verification/team_recruit.png).

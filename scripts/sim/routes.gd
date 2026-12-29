@@ -82,6 +82,25 @@ func move(from: Vector2, to: Vector2, distance: float) -> Vector2:
 	return next
 
 
+## Reject sealed yards and long detours before committing to a patrol target.
+func within_walk(from: Vector2, to: Vector2, limit: float) -> bool:
+	if from.distance_to(to) > limit:
+		return false
+	if travel_clear(from, to):
+		return true
+	var start: Vector2i = _open_cell(Vector2i(from / CELL), from)
+	var end: Vector2i = _open_cell(Vector2i(to / CELL), to)
+	if start == NO_CELL or end == NO_CELL:
+		return false
+	var path: PackedVector2Array = grid.get_point_path(start, end)
+	if path.is_empty():
+		return false
+	var length: float = 0.0
+	for i: int in range(1, path.size()):
+		length += path[i - 1].distance_to(path[i])
+	return length <= limit
+
+
 func waypoint(from: Vector2, to: Vector2) -> Vector2:
 	var start := Vector2i(from / CELL)
 	var end := Vector2i(to / CELL)

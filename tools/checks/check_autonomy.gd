@@ -10,11 +10,51 @@ const HomeRest = preload("res://scripts/sim/home_rest.gd")
 
 func check_autonomy():
 	var data: Dictionary = Catalog.read()
+	_no_orders(data)
 	_construction(data)
 	_farming(data)
 	_recovery(data)
 	_daredevil(data)
 	return verdict()
+
+
+func _no_orders(data: Dictionary) -> void:
+	var world := World.new(data)
+	var saves := SaveState.new(data, "user://check_autonomy.json")
+	var old: Dictionary = JSON.parse_string(JSON.stringify(saves.snapshot(world)))
+	var guard: Dictionary = old.survivors[0]
+	guard.order = "Guard"
+	guard.duty.role = "home"
+	guard.duty.erase("automatic")
+	guard.hp = 55
+	old.food = 2
+	var street: RefCounted = saves.restore(old)
+	_check("old default guard loads", street != null)
+	if street == null:
+		return
+	var mara: Dictionary = street.survivors[0]
+	_check("a legacy guard can choose work", mara.order == "Idle" and mara.duty.role == "general")
+	for z: Dictionary in street.zombies:
+		z.hp = 0
+	street.properties.home.open = true
+	street.rebuild_routes()
+	street.step(0.05)
+	_check("rest still heals when the next meal is all we have", mara.hp > 55 and street.food == 2)
+	mara.hp = 100
+	var target: Dictionary = street.zombies[0]
+	target.pos = Vector2(2450, 590)
+	target.hp = 60
+	var start: Vector2 = mara.pos
+	_check("the street target starts beyond local combat range", start.distance_to(target.pos) > 220)
+	for i: int in range(160):
+		street.step(0.05)
+		if target.hp <= 0:
+			break
+	_check("without orders Mara walks out and kills the zombie", target.hp <= 0 and start.distance_to(mara.pos) > 150)
+	world.assign_survivor("mara", "home")
+	world.step(0.05)
+	var loaded: RefCounted = saves.restore(JSON.parse_string(JSON.stringify(saves.snapshot(world))))
+	_check("a deliberate guard order survives a reload", loaded != null and loaded.survivors[0].order == "Guard")
 
 
 func _construction(data: Dictionary) -> void:

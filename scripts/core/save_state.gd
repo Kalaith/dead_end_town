@@ -18,6 +18,7 @@ const Clinic = preload("res://scripts/sim/clinic.gd")
 const DiscoveryState = preload("res://scripts/core/discovery_state.gd")
 const RosterState = preload("res://scripts/core/roster_state.gd")
 const TownState = preload("res://scripts/core/town_state.gd")
+const Jobs = preload("res://scripts/sim/jobs.gd")
 const JobState = preload("res://scripts/core/job_state.gd")
 const WorkOrderState = preload("res://scripts/core/work_order_state.gd")
 const FirearmState = preload("res://scripts/core/firearm_state.gd")
@@ -123,7 +124,9 @@ func restore(raw: Dictionary) -> RefCounted:
 	world.survivors.clear()
 	world.zombies.clear()
 	for a: Dictionary in data.survivors:
-		world.survivors.append(_decode_actor(a))
+		var survivor: Dictionary = _decode_actor(a)
+		Jobs.restore_defaults(survivor)
+		world.survivors.append(survivor)
 	for z: Dictionary in data.zombies:
 		world.zombies.append(_decode_actor(z))
 	world.rebuild_routes()

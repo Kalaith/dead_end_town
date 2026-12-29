@@ -97,7 +97,8 @@ static func problems(data: Dictionary) -> Array[String]:
 		rules.number_between(data.balance, "home_gate_start_factor", 0.01, 1.0)
 		rules.number_between(data.balance, "garage_bonus_materials", 0, 10000)
 		rules.number_between(data.balance, "home_alert_radius", 1.0, 10000.0)
-		rules.number_between(data.balance, "scout_range", 1.0, 10000.0)
+		for key: String in ["scout_range", "patrol_range", "patrol_path_limit", "quiet_rest_seconds"]:
+			rules.number_between(data.balance, key, 1.0, 10000.0)
 		for key: String in ["player_start", "mara_start", "home_respawn", "home_alert_center"]:
 			rules.vec2(data.balance, key)
 		rules.number_between(data.balance, "zombie_notice_range", 29.0, 10000.0)

@@ -291,7 +291,10 @@ func _casualty_marks() -> void:
 			continue
 		var down: bool = float(a.hp) <= 0
 		draw_arc(a.pos, 20 + 4 * pulse, 0, TAU, 28, RUST if down else CREAM, 2)
-		_text(a.pos + Vector2(-24, -26), "DOWN" if down else "hurt", 13, RUST if down else CREAM)
+		if not down and str(a.activity).begins_with("Resting"):
+			_text(a.pos + Vector2(-44, -66), "Resting  %d HP" % int(a.hp), 13, Color("a7e6cb"))
+		else:
+			_text(a.pos + Vector2(-24, -26), "DOWN" if down else "hurt", 13, RUST if down else CREAM)
 	if not Carrying.occupied(world):
 		return
 	var havens: Array = Carrying.havens(world)

@@ -13,7 +13,22 @@ const Repairs = preload("res://scripts/sim/repairs.gd")
 
 static func initialise(a: Dictionary, role: String) -> void:
 	var anchor: Array = [a.anchor.x, a.anchor.y] if a.anchor is Vector2 else a.anchor.duplicate()
-	a.duty = {"role": role, "anchor": anchor, "temporary": false, "return_task": "", "return_anchor": anchor.duplicate(), "retry": 0.0, "clear_left": 0.0}
+	a.duty = {"role": role, "automatic": false, "anchor": anchor, "temporary": false, "return_task": "", "return_anchor": anchor.duplicate(), "retry": 0.0, "clear_left": 0.0}
+
+
+## Older streets used Guard and Follow for the original recruits before any player command.
+## New orders always carry the automatic flag, including an explicit Guard saved before the next tick.
+static func restore_defaults(a: Dictionary) -> void:
+	if a.duty.has("automatic") or a.duty.has("recovering") or a.duty.temporary:
+		return
+	a.duty.automatic = false
+	var old_guard: bool = a.order == "Guard" and a.duty.role == "home"
+	var old_follower: bool = a.order == "Follow" and a.id in ["paige", "ellis"] and a.duty.role in ["home", "hold"]
+	if old_guard or old_follower:
+		a.order = "Idle"
+		a.anchor = a.pos
+		a.activity = "Ready"
+		initialise(a, "general")
 
 
 static func current(catalog: Dictionary, a: Dictionary) -> String:
@@ -333,6 +348,8 @@ static func step(world: RefCounted, dt: float) -> void:
 			a.duty.recovering = false
 			continue
 		if float(a.hp) >= float(world.balance.survivor_health):
+			a.duty.recovering = false
+		elif profile(world.catalog, a.id).retreat_health == 0 and not world.home_rest.patients.has(a.id):
 			a.duty.recovering = false
 		elif a.order not in ["Rescue", "Field"] and float(a.hp) <= float(profile(world.catalog, a.id).retreat_health):
 			a.duty.recovering = true

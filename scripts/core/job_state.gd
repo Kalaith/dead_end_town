@@ -12,6 +12,8 @@ static func valid(data: Dictionary, catalog: Dictionary) -> bool:
 			return false
 		if not duty.get("recovering", false) is bool or not duty.get("automatic", false) is bool:
 			return false
+		if not Rules.integer_in(duty.get("stop", 0), 0, catalog.properties.size() + 1) or not duty.get("patrol", "") is String:
+			return false
 		if not _task(duty.get("role"), a, data, catalog):
 			return false
 		if duty.temporary:

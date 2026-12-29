@@ -54,11 +54,14 @@ static func start(world: RefCounted) -> bool:
 
 
 ## A standing survivor can initiate the same shared rest without the player at the porch.
-static func request_rest(world: RefCounted, a: Dictionary) -> String:
+static func request_rest(world: RefCounted, a: Dictionary, dt: float) -> String:
 	if not world.home_rest.patients.is_empty():
 		return "Resting at home" if world.home_rest.patients.has(a.id) else "Waiting for the next rest"
 	if world.food < int(world.balance.recovery_food) + Provisions.meal_cost(world):
-		return "Saving the next meal · need food to rest"
+		# Standing survivors can recuperate slowly without spending the next meal.
+		var maximum: float = float(world.balance.survivor_health)
+		a.hp = minf(maximum, float(a.hp) + dt * maximum / float(world.balance.quiet_rest_seconds))
+		return "Resting slowly · saving food for the next meal"
 	_pay(world, next_mode(world))
 	return "Resting at home" if world.home_rest.patients.has(a.id) else "Waiting for the next rest"
 

@@ -91,14 +91,18 @@ static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 		_retreat(world, a, dt)
 		return
 	var free: bool = a.order == "Idle" and a.duty.role == "general"
-	var guarding: bool = a.order == "Guard" or (free and not Firearms.civilian(a) and world.properties.home.claimed and HomeRest.present(world, a))
+	var guarding: bool = a.order == "Guard"
 	var anchor: Vector2 = a.anchor
-	if free and not guarding:
-		# Stay near the rescue or work site until a protected way home exists.
+	if free:
+		if float(a.hp) < float(world.balance.survivor_health) and HomeRest.present(world, a) and HomeRest.safe(world) and not danger(world, a.pos, 150):
+			a.duty.recovering = true
+			_retreat(world, a, dt)
+			return
 		if a.duty.retry >= float(world.balance.work_retry_seconds) or a.duty.retry <= 0:
-			a.anchor = _idle_post(world, a)
+			a.anchor = _patrol(world, a)
 		anchor = a.anchor
-	if guarding or a.order == "Home":
+		guarding = not Firearms.civilian(a) and HomeRest.present(world, a)
+	elif guarding or a.order == "Home":
 		anchor = Routes.point(world.balance.mara_start)
 	match a.order:
 		"Follow", "Engage":
@@ -142,7 +146,7 @@ static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 	else:
 		a.activity = a.order
 		if free:
-			a.activity = "Watching home" if guarding else "Waiting for work"
+			a.activity = a.duty.get("patrol", "Watching for trouble")
 		match a.order:
 			"Build":
 				a.activity = "Working " + a.job
@@ -196,14 +200,68 @@ static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 		a.activity = "Guard"
 
 
-static func _idle_post(world: RefCounted, a: Dictionary) -> Vector2:
+## Pick a reachable threat around held ground, even when a fence blocks direct sight.
+## Reconsider on the work clock. Nearby combat still reacts every simulation tick.
+static func _patrol(world: RefCounted, a: Dictionary) -> Vector2:
 	var home: Vector2 = Routes.point(world.balance.home_respawn)
-	if HomeRest.present(world, a):
-		return home
+	var post: Vector2 = Routes.point(world.balance.mara_start)
+	var civilian: bool = Firearms.civilian(a)
+	var inside: bool = HomeRest.present(world, a)
+	var sealed: bool = inside and not world.properties.home.open and world.properties.home.gate_hp > 0
+	if sealed:
+		for link: Dictionary in world.catalog.passages:
+			if "home" in link.requires and world.passages[link.id].open:
+				sealed = false
+				break
+	if not civilian and not sealed:
+		var target: Vector2 = _hunt(world, a)
+		if target.is_finite():
+			a.duty.patrol = "Clearing zombies"
+			return target
+	if civilian:
+		a.duty.patrol = "Waiting for safe work"
+		return home if inside or world.routes.within_walk(a.pos, home, world.balance.patrol_path_limit) else a.pos
+	if sealed:
+		a.duty.patrol = "Watching the closed gate"
+		return post
+	a.duty.patrol = "Patrolling the neighbourhood"
+	var stops: Array[Vector2] = [post]
 	for p: Dictionary in world.catalog.properties:
-		if Routes.rectangle(p.rect).has_point(a.pos):
-			return home if world.safe_connected(p.id) else a.pos
-	return home
+		if p.id != "home" and world.properties[p.id].claimed:
+			stops.append(Routes.point(p.site))
+	var gate: Vector2 = Routes.point(world.definition("home").gate)
+	stops.append(gate + home.direction_to(gate) * 70.0)
+	var index: int = int(a.duty.get("stop", world.survivors.find(a))) % stops.size()
+	for offset: int in range(stops.size()):
+		var next: int = (index + offset) % stops.size()
+		var spot: Vector2 = stops[next]
+		if a.pos.distance_to(spot) > 28 and world.routes.within_walk(a.pos, spot, world.balance.patrol_path_limit):
+			a.duty.stop = next
+			return spot
+	a.duty.patrol = "Watching for trouble"
+	return a.pos
+
+
+static func _hunt(world: RefCounted, a: Dictionary) -> Vector2:
+	var radius: float = world.balance.patrol_range
+	var posts: Array[Vector2] = []
+	for p: Dictionary in world.catalog.properties:
+		if world.properties[p.id].claimed:
+			posts.append(Routes.point(p.site))
+	var candidates: Array[Dictionary] = []
+	for z: Dictionary in world.zombies:
+		if float(z.hp) <= 0 or z.home == Boss.HOME or a.pos.distance_to(z.pos) > radius:
+			continue
+		for post: Vector2 in posts:
+			if post.distance_to(z.pos) <= radius:
+				candidates.append(z)
+				break
+	candidates.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+		return a.pos.distance_squared_to(left.pos) < a.pos.distance_squared_to(right.pos))
+	for z: Dictionary in candidates:
+		if world.routes.within_walk(a.pos, z.pos, world.balance.patrol_path_limit):
+			return z.pos
+	return Vector2.INF
 
 
 static func _retreat(world: RefCounted, a: Dictionary, dt: float) -> void:
@@ -217,7 +275,15 @@ static func _retreat(world: RefCounted, a: Dictionary, dt: float) -> void:
 			threat = z
 	if not threat.is_empty():
 		a.activity = "Falling back"
+		# Keep the route home when pursued. Blindly backing away from the nearest
+		# zombie can drive a survivor into a fence or deeper into the next pack.
+		if not Firearms.civilian(a) and closest < float(Equipment.stats(world, a).reach):
+			strike(world, a, a.pos.direction_to(threat.pos))
+		var next: Vector2 = shelter if world.routes.travel_clear(a.pos, shelter) else world.routes.waypoint(a.pos, shelter)
 		var away: Vector2 = threat.pos.direction_to(a.pos)
+		if not next.is_equal_approx(a.pos) and (away.dot(a.pos.direction_to(next)) >= -0.2 or threat.hp <= 0):
+			_walk(world, a, next, dt, _survivor_speed(world, a))
+			return
 		for angle: float in [0.0, PI / 4, -PI / 4, PI / 2, -PI / 2]:
 			var escape: Vector2 = a.pos + away.rotated(angle) * 48.0
 			if world.routes.travel_clear(a.pos, escape):
@@ -227,7 +293,12 @@ static func _retreat(world: RefCounted, a: Dictionary, dt: float) -> void:
 		a.activity = "Waiting for clinic care"
 		return
 	if HomeRest.present(world, a) and HomeRest.safe(world):
-		a.activity = HomeRest.request_rest(world, a)
+		# Step back from the gate and spread out around the porch while recovering.
+		var index: int = world.survivors.find(a)
+		var bed: Vector2 = shelter + Vector2((-1 if index % 2 == 0 else 1) * (65 + 64 * (index / 2)), 24)
+		if a.pos.distance_to(bed) > 4 and Routes.rectangle(world.definition("home").rect).has_point(bed) and world.routes.travel_clear(a.pos, bed):
+			_walk(world, a, bed, dt, _survivor_speed(world, a))
+		a.activity = HomeRest.request_rest(world, a, dt)
 		return
 	a.activity = "Retreating home"
 	var old: Vector2 = a.pos
