@@ -74,7 +74,30 @@ static func _pay(world: RefCounted, mode: String) -> void:
 	world.home_rest = {"mode": mode, "patients": patients}
 
 
+## Emergency care can use the last two food. Ordinary follow-up healing
+## still protects the next meal and falls back to gradual rest.
+static func _aid_downed(world: RefCounted) -> void:
+	if world.food < int(world.balance.recovery_food):
+		return
+	for patient: Dictionary in world.survivors:
+		if patient.hp > 0 or not present(world, patient) or world.carry.target == patient.id:
+			continue
+		if not safe(world):
+			return
+		if patient.duty.get("awaiting_care", false):
+			_pay(world, "recover")
+			world.note("%s is home and receiving care." % patient.name)
+			return
+		for helper: Dictionary in world.survivors:
+			if helper.hp > 0 and present(world, helper) and not Carrying.burdened(world, helper.id):
+				_pay(world, "recover")
+				world.note("%s starts home care for %s." % [helper.name, patient.name])
+				return
+
+
 static func step(world: RefCounted, dt: float) -> void:
+	if world.home_rest.patients.is_empty():
+		_aid_downed(world)
 	var s: Dictionary = world.home_rest
 	if s.patients.is_empty():
 		return
@@ -88,6 +111,9 @@ static func step(world: RefCounted, dt: float) -> void:
 			continue
 		s.patients[id] = minf(float(world.balance.home_rest_seconds), float(s.patients[id]) + dt)
 		if float(s.patients[id]) >= float(world.balance.home_rest_seconds):
+			if a.hp <= 0 and a.id != "you":
+				a.duty.recovering = true
+				a.duty.convalescing = true
 			a.hp = maxf(float(a.hp), limit)
 			s.patients.erase(id)
 	if s.patients.is_empty():

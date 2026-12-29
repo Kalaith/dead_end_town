@@ -88,11 +88,7 @@ func within_walk(from: Vector2, to: Vector2, limit: float) -> bool:
 		return false
 	if travel_clear(from, to):
 		return true
-	var start: Vector2i = _open_cell(Vector2i(from / CELL), from)
-	var end: Vector2i = _open_cell(Vector2i(to / CELL), to)
-	if start == NO_CELL or end == NO_CELL:
-		return false
-	var path: PackedVector2Array = grid.get_point_path(start, end)
+	var path: PackedVector2Array = walk_path(from, to)
 	if path.is_empty():
 		return false
 	var length: float = 0.0
@@ -102,20 +98,24 @@ func within_walk(from: Vector2, to: Vector2, limit: float) -> bool:
 
 
 func waypoint(from: Vector2, to: Vector2) -> Vector2:
+	var path: PackedVector2Array = walk_path(from, to)
+	if path.is_empty():
+		return from
+	return path[1] if path.size() > 1 else to
+
+
+func walk_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var start := Vector2i(from / CELL)
 	var end := Vector2i(to / CELL)
 	if not grid.is_in_boundsv(start) or not grid.is_in_boundsv(end):
-		return from
+		return PackedVector2Array()
 	# Someone pressed against a fence, or a target on a fence line (a gate), sits in a cell the grid marks solid
 	# although the spot itself is walkable. Path from and to the nearest open cell instead of giving up.
 	start = _open_cell(start, from)
 	end = _open_cell(end, to)
 	if start == NO_CELL or end == NO_CELL:
-		return from
-	var path: PackedVector2Array = grid.get_point_path(start, end)
-	if path.is_empty():
-		return from
-	return path[1] if path.size() > 1 else to
+		return PackedVector2Array()
+	return grid.get_point_path(start, end)
 
 
 ## `cell` when it is open, else the open cell within two cells nearest `pos`, else NO_CELL.

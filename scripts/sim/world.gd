@@ -65,6 +65,7 @@ var greenhouse: Dictionary = Greenhouse.initial()
 var clinic: Dictionary = Clinic.initial()
 var rescue_intro: String = ""
 var rescue_jobs: Dictionary = {}
+var rescue_retry: float = 0.0
 var field_care: Dictionary = {}
 var elapsed: float = 0.0
 var approach: bool = false

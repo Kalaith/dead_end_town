@@ -507,3 +507,8 @@ Still needing development (second look, most important first):
 - The new `check_autonomy` scenario exercises a disconnected recruit, physical farming, a manual override and replacement worker, retreat, the meal reserve, saving and resuming care, and Paige fighting while injured.
 - The no-orders check loads an older guard, verifies recovery with only the meal reserve, and watches Mara leave through the open gate and kill a distant zombie. It also checks that a new explicit guard assignment survives reload.
 - The Team tour checks the movement buttons, paid recovery, automatic second rest and Oliver's rescue choice. See [Team](verification/screen_pause_team.png) and [recruitment](verification/team_recruit.png).
+
+## Automatic companion rescue
+
+- Free survivors can leave routine work to retrieve a downed teammate from a clear street. They check both legs and bring the patient home for shared care. The player can still lift someone or give a direct rescue order.
+- `check_auto_rescue` covers a shut gate, danger between clear endpoints, retry, interruption during transport, volunteer selection, player priority, saving mid-carry, delivery and full recovery. A second case brings someone home with no food, then queues revival behind an existing paid rest.

@@ -347,8 +347,12 @@ static func step(world: RefCounted, dt: float) -> void:
 		if float(a.hp) <= 0:
 			a.duty.recovering = false
 			continue
+		a.duty.erase("awaiting_care")
 		if float(a.hp) >= float(world.balance.survivor_health):
 			a.duty.recovering = false
+			a.duty.convalescing = false
+		elif a.duty.get("convalescing", false):
+			a.duty.recovering = true
 		elif profile(world.catalog, a.id).retreat_health == 0 and not world.home_rest.patients.has(a.id):
 			a.duty.recovering = false
 		elif a.order not in ["Rescue", "Field"] and float(a.hp) <= float(profile(world.catalog, a.id).retreat_health):
