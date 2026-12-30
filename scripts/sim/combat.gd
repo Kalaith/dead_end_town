@@ -18,7 +18,6 @@ const Raiding = preload("res://scripts/sim/raiding.gd")
 ## Spatial combat and bounded AI. Every actor stays active off camera.
 ## Both are measured from the area's own home markers, so every area's gate guard works the same way.
 const GUARD_LINE_INSET: float = 15.0
-const BARRICADE_OFFSET := Vector2(0, 45)
 
 static func danger(world: RefCounted, pos: Vector2, radius: float) -> bool:
 	for z: Dictionary in world.zombies:
@@ -187,22 +186,6 @@ static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 		elif a.order == "Roadguard" and a.pos.distance_to(anchor) > 4:
 			_walk(world, a, anchor, dt, speed)
 		return
-	# A low barricade allows a gate guard to hit the attacker leaning over it.
-	if guarding and not world.properties.home.open:
-		for z: Dictionary in world.zombies:
-			if float(z.hp) > 0 and z.pos.distance_to(Routes.point(world.balance.mara_start) + BARRICADE_OFFSET) < 50 and a.pos.distance_to(Routes.point(world.balance.mara_start)) < 32 and float(a.cooldown) <= 0:
-				var damage: float = float(Equipment.stats(world, a).damage) * Runner.recovery_damage_multiplier(z)
-				z.hp = maxf(0, float(z.hp) - damage)
-				z.flash = 0.18
-				Runner.hit(world, z, damage)
-				Screecher.interrupt(world, z)
-				Spitter.interrupt(world, z)
-				Acoustics.emit(world, a.id, "impact", a.pos)
-				a.swing = 0.18
-				a.facing = a.pos.direction_to(z.pos)
-				a.cooldown = float(Equipment.stats(world, a).cooldown)
-				a.activity = "Holding the barricade"
-				return
 	if (a.order in ["Build", "Garden", "Workshop", "Roadwork", "Passage", "Repair", "Ammo", "Clinic", "Greenhouse", "Van"] and (danger(world, anchor, 170) or a.duty.clear_left > 0)) or (Firearms.civilian(a) and danger(world, a.pos, 170)):
 		anchor = Routes.point(world.balance.home_respawn)
 		a.activity = "Sheltering - work preserved"
