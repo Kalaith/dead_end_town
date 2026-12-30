@@ -522,3 +522,8 @@ Still needing development (second look, most important first):
 
 - After a charge, the Breaker visibly recovers for 2.5 seconds. Melee and pistol hits deal 1.5× damage during that window. A hit of at least 40 damage can extend its brace by 0.4 seconds once per charge; the timer and extension state survive saves.
 - Checked with `check_breaker_charge` and `check_catalog`. The 1920×1080 recovery capture is `verification/breaker_recovery.png`.
+
+## 30 December 2026: van departure warnings
+
+- Exit and return confirmations now say when a nearby parked van can follow, when it is too far away, or when repair must finish or be cancelled first. Distance and repair warnings explain how to bring it along. Existing destination vans are surfaced too.
+- A van that cannot fit at the arrival door stays in its original area; the destination reports that after the arrival message. `check_travel` covers forward and return travel with nearby, distant and repairing vans, plus failed parking. The single 1920×1080 capture `verification/van_travel_confirmation.png` was inspected.

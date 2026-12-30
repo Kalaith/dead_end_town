@@ -8,6 +8,11 @@ const AreaTravel = preload("res://scripts/core/area_travel.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
 const Roster = preload("res://scripts/sim/roster.gd")
+const Vehicle = preload("res://scripts/sim/vehicle.gd")
+const VanRepair = preload("res://scripts/sim/van_repair.gd")
+const WorkOrders = preload("res://scripts/sim/work_orders.gd")
+const WorkRecipes = preload("res://scripts/sim/work_recipes.gd")
+const Routes = preload("res://scripts/sim/routes.gd")
 
 
 func check_travel():
@@ -71,7 +76,74 @@ func check_travel():
 	var annex_saves := SaveState.new(annex, "user://check_travel.json")
 	_expect("the new area saves and loads", annex_saves.restore(JSON.parse_string(JSON.stringify(annex_saves.snapshot(arrived)))) != null)
 	_round_trip(data, annex)
+	var office: Dictionary = Catalog.read("office")
+	var industrial: Dictionary = Catalog.read("industrial")
+	_van_travel_cases(office, industrial)
+	_van_travel_cases(industrial, office)
+	_van_no_parking(office, industrial)
 	return verdict()
+
+
+## The same confirmation and transfer rules apply at a boss exit and the return entrance.
+func _van_travel_cases(source_data: Dictionary, destination_data: Dictionary) -> void:
+	for state: String in ["nearby", "distant", "repairing"]:
+		var source := World.new(source_data)
+		if not bool(source.vehicle.present):
+			source.vehicle = Vehicle.initial(Catalog.read("office"))
+		if Boss.configured(source_data):
+			Boss.find(source).hp = 0.0
+		var returning: bool = Boss.origin(source_data) == str(destination_data.area.id)
+		var threshold: Vector2 = Routes.rectangle(source_data.entrance.rect).get_center() if returning else Boss.exit_rect(source_data).get_center()
+		source.player.pos = threshold
+		var gap: float = 180.0 if state != "distant" else 600.0
+		source.vehicle.x = threshold.x + gap
+		source.vehicle.y = threshold.y
+		if state == "repairing":
+			source.vehicle.hull = float(source.catalog.vehicle.hull) - 1.0
+			source.materials = maxi(source.materials, int(source.catalog.vehicle.repair_materials))
+			var recipe: Dictionary = WorkRecipes.recipe(source.catalog, "van_repair")
+			var approved: bool = WorkOrders.approve(source, VanRepair.SOCKET, VanRepair.SOCKET, recipe, VanRepair.stand(source))
+			source.vehicle.repair_paid = approved
+			_expect("%s repair case has an active repair order" % source.area, approved and VanRepair.pending(source))
+		if destination_data.area.id == "office":
+			var empty_office := World.new(destination_data)
+			empty_office.vehicle.present = false
+			var office_saves := SaveState.new(destination_data, "user://check_travel.json")
+			source.frozen.office = office_saves.snapshot(empty_office)
+		source.interact()
+		var confirmation: String = source.messages.back()
+		var expected: String = "parked nearby" if state == "nearby" else ("too far away" if state == "distant" else "being repaired")
+		_expect("%s departure explains the %s van" % [source.area, state], confirmation.contains(expected))
+		if state == "distant":
+			_expect("%s distance warning says how to bring it" % source.area, confirmation.contains("within 320 px"))
+		elif state == "repairing":
+			_expect("%s repair warning says how to bring it" % source.area, confirmation.contains("Finish or cancel") and confirmation.contains("within 320 px"))
+		source.interact()
+		_expect("%s confirmation commits the expected direction" % source.area, source.travel_requested == str(destination_data.area.id))
+		var source_saves := SaveState.new(source_data, "user://check_travel.json")
+		var arrived: RefCounted = AreaTravel.travel(source, source_saves, destination_data)
+		var should_follow: bool = state == "nearby"
+		var stayed_in_source: bool = bool(arrived.frozen[source_data.area.id].vehicle.present)
+		_expect("%s %s van follow result" % [source.area, state], arrived.vehicle.present == should_follow and stayed_in_source != should_follow)
+
+
+func _van_no_parking(source_data: Dictionary, destination_data: Dictionary) -> void:
+	var source := World.new(source_data)
+	Boss.find(source).hp = 0.0
+	var exit: Vector2 = Boss.exit_rect(source_data).get_center()
+	source.player.pos = exit
+	source.vehicle.x = exit.x + 180.0
+	source.vehicle.y = exit.y
+	var blocked_data: Dictionary = destination_data.duplicate(true)
+	blocked_data.vehicle.half_length = 10000
+	source.interact()
+	source.interact()
+	var saves := SaveState.new(source_data, "user://check_travel.json")
+	var arrived: RefCounted = AreaTravel.travel(source, saves, blocked_data)
+	var arrival_index: int = arrived.messages.find("%s / Arrived. Your team came with you." % str(blocked_data.area.name))
+	var parking_index: int = arrived.messages.find("There was no room to park the van on arrival. It remains in %s." % str(source_data.area.name))
+	_expect("failed arrival parking leaves the van in its original area", not arrived.vehicle.present and bool(arrived.frozen[source_data.area.id].vehicle.present))
+	_expect("failed arrival parking is reported after arrival", arrival_index >= 0 and parking_index > arrival_index)
 
 
 ## A clean world goes out and comes back by the same exit; nothing about the first area is lost.

@@ -5,6 +5,7 @@ const Routes = preload("res://scripts/sim/routes.gd")
 const Wandering = preload("res://scripts/sim/wandering.gd")
 const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
 const AreaStock = preload("res://scripts/core/area_stock.gd")
+const VehicleTransfer = preload("res://scripts/sim/vehicle_transfer.gd")
 const HOME: String = "boss"
 const POST_TOLERANCE: float = 12.0
 const EXIT_REACH: float = 60.0
@@ -130,7 +131,7 @@ static func enter_interact(world: RefCounted) -> void:
 		world.travel_requested = origin(world.catalog)
 	else:
 		world.exit_pending = CONFIRM_SECONDS
-		world.note("Go back through the %s? Your team and gear come too; carry up to %d of each. %s Press E again to confirm." % [str(world.catalog.entrance.name).to_lower(), int(world.balance.area_carry_cap), _stock_preview(world)])
+		world.note("Go back through the %s? Your team and gear come too; carry up to %d of each. %s%s Press E again to confirm." % [str(world.catalog.entrance.name).to_lower(), int(world.balance.area_carry_cap), _stock_preview(world), _van_preview(world, origin(world.catalog))])
 
 
 static func entrance_context(world: RefCounted) -> String:
@@ -169,7 +170,7 @@ static func interact(world: RefCounted) -> void:
 		world.travel_requested = destination(world.catalog)
 	else:
 		world.exit_pending = CONFIRM_SECONDS
-		world.note("Leave %s? Your team and gear come too; carry up to %d of each. %s Press E again to confirm." % [str(world.catalog.area.name), int(world.balance.area_carry_cap), _stock_preview(world)])
+		world.note("Leave %s? Your team and gear come too; carry up to %d of each. %s%s Press E again to confirm." % [str(world.catalog.area.name), int(world.balance.area_carry_cap), _stock_preview(world), _van_preview(world, destination(world.catalog))])
 
 
 ## Shows only the stock that the same transfer calculation will leave in this area.
@@ -177,6 +178,11 @@ static func _stock_preview(world: RefCounted) -> String:
 	var transfer: Dictionary = AreaStock.transfer(world)
 	var left: String = stored(transfer["left"])
 	return "Left behind: %s." % left if not left.is_empty() else "No stock left behind."
+
+
+static func _van_preview(world: RefCounted, destination_id: String) -> String:
+	var preview: String = VehicleTransfer.preview(world, destination_id)
+	return " " + preview if not preview.is_empty() else ""
 
 
 ## Announce the fall once, when it was seen alive in this session.
