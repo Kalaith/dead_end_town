@@ -36,9 +36,9 @@ const JsonSave = preload("res://addons/hatchery/storage/json_save.gd")
 const Roster = preload("res://scripts/sim/roster.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Workshop = preload("res://scripts/sim/workshop.gd")
-const SCHEMA: int = 45
+const SCHEMA: int = 46
 ## Saved world fields that are collections and are copied, not shared.
-const COPIED_KEYS: Array[String] = ["noise", "memories", "growing", "greenhouse", "field_care", "rescue_jobs", "medicine_production", "recovery_salvage", "carry", "home_rest", "clinic", "seen", "production", "orders", "workshop", "roadworks", "pressure", "passages", "equipment", "provisions", "timber", "firearms", "unlocks", "vehicle", "caches_taken"]
+const COPIED_KEYS: Array[String] = ["noise", "emergency_bell", "memories", "growing", "greenhouse", "field_care", "rescue_jobs", "medicine_production", "recovery_salvage", "carry", "home_rest", "clinic", "seen", "production", "orders", "workshop", "roadworks", "pressure", "passages", "equipment", "provisions", "timber", "firearms", "unlocks", "vehicle", "caches_taken"]
 const VECTOR_KEYS: Array[String] = ["pos", "anchor", "facing"]
 ## Saved world fields that are single values, validated one by one.
 const SCALAR_KEYS: Array[String] = ["defeat_pending", "rescue_intro", "medicine", "materials", "food", "elapsed", "approach", "garden_progress", "garden_started", "garden_done", "harvest", "repair_reserved", "downs", "gate_repair_target"]
@@ -198,7 +198,7 @@ func valid(data: Dictionary) -> bool:
 			return false
 		if z.has("kind") and (not z.kind is String or not catalog.zombies.types.has(z.kind) or float(z.hp) > ZombieTypes.health(catalog, z.kind)):
 			return false
-	if not VehicleState.valid(data, catalog) or not SpitterState.hazards_valid(data, catalog) or not CacheState.valid(data, catalog):
+	if not VehicleState.valid(data, catalog) or not SpitterState.hazards_valid(data, catalog) or not CacheState.valid(data, catalog) or not _valid_emergency_bell(data):
 		return false
 	if not BossState.valid(data, catalog) or not AttentionState.valid(data, catalog):
 		return false
@@ -220,6 +220,15 @@ func valid(data: Dictionary) -> bool:
 	if data.player.id != "you":
 		return false
 	return TownState.valid(data, catalog) and JobState.valid(data, catalog) and WorkOrderState.valid(data, catalog) and FirearmState.valid(data, catalog) and PressureState.valid(data, catalog) and NeighbourhoodState.valid(data, catalog) and EquipmentState.valid(data, catalog) and ProvisionsState.valid(data, catalog) and SliceState.valid(data, catalog)
+
+
+func _valid_emergency_bell(data: Dictionary) -> bool:
+	var bell: Variant = data.get("emergency_bell")
+	if not bell is Dictionary or not Rules.finite(bell.get("ready_at")) or float(bell.ready_at) < 0:
+		return false
+	if not catalog.town.has("emergency_bell"):
+		return float(bell.ready_at) == 0.0
+	return float(bell.ready_at) <= float(data.elapsed) + float(catalog.town.emergency_bell.cooldown_seconds) + 0.001
 
 
 ## The saved area must be the loaded one; other areas keep a frozen record of their own state.

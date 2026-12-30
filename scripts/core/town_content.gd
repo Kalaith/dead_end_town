@@ -13,6 +13,8 @@ static func content(data: Dictionary, errors: Array[String]) -> void:
 	if not data.town.get("bands") is Dictionary:
 		errors.append("Town needs a band for every property.")
 		return
+	if data.town.has("emergency_bell"):
+		_emergency_bell(data, errors)
 	var ids: Array = rules.unique_ids(data.properties)
 	if "home" not in ids:
 		errors.append("Every area needs a home property.")
@@ -115,6 +117,22 @@ static func _streets(data: Dictionary, errors: Array[String]) -> void:
 				errors.append("Invalid street rectangle number.")
 		if errors.is_empty() and (float(rect[2]) <= 0 or float(rect[3]) <= 0):
 			errors.append("Street rectangle must have positive dimensions.")
+
+
+static func _emergency_bell(data: Dictionary, errors: Array[String]) -> void:
+	var bell: Variant = data.town.emergency_bell
+	if not bell is Dictionary:
+		errors.append("Emergency bell must be an object.")
+		return
+	var rules := Rules.new(errors, "emergency bell")
+	rules.number_between(bell, "interaction_radius", 20, 120)
+	rules.number_between(bell, "cooldown_seconds", 1, 120)
+	var pos: Variant = bell.get("pos")
+	if not pos is Array or pos.size() != 2 or not Rules.finite(pos[0]) or not Rules.finite(pos[1]):
+		errors.append("Emergency bell needs a finite map position.")
+		return
+	if float(pos[0]) < 0 or float(pos[1]) < 0 or float(pos[0]) > float(data.bounds[0]) or float(pos[1]) > float(data.bounds[1]):
+		errors.append("Emergency bell must be inside the area bounds.")
 
 
 static func links(data: Dictionary) -> Array:

@@ -1,5 +1,6 @@
 extends RefCounted
 const Acoustics = preload("res://scripts/sim/noise.gd")
+const EmergencyBell = preload("res://scripts/sim/emergency_bell.gd")
 const Facility = preload("res://scripts/sim/facility.gd")
 ## Authoritative fixed-step state. Presentation sends commands only.
 const FieldMedicine = preload("res://scripts/sim/field_medicine.gd")
@@ -40,6 +41,7 @@ const Workshop = preload("res://scripts/sim/workshop.gd")
 const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
 var production: Dictionary
 var noise: Dictionary = Acoustics.initial()
+var emergency_bell: Dictionary = EmergencyBell.initial()
 var memories: Dictionary = {}
 var orders: Dictionary = WorkOrders.initial()
 var firearms: Dictionary = Firearms.initial()
@@ -322,6 +324,9 @@ func _context() -> String:
 		return Boss.context(self)
 	if Boss.at_entrance(self):
 		return Boss.entrance_context(self)
+	var bell_text: String = EmergencyBell.context(self)
+	if not bell_text.is_empty():
+		return bell_text
 	var cache_text: String = Caches.context(self)
 	if not cache_text.is_empty():
 		return cache_text
@@ -371,6 +376,8 @@ func interact() -> void:
 		return
 	if Boss.at_entrance(self):
 		Boss.enter_interact(self)
+		return
+	if EmergencyBell.press(self):
 		return
 	if Caches.press(self):
 		return

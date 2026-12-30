@@ -527,3 +527,8 @@ Still needing development (second look, most important first):
 
 - Exit and return confirmations now say when a nearby parked van can follow, when it is too far away, or when repair must finish or be cancelled first. Distance and repair warnings explain how to bring it along. Existing destination vans are surfaced too.
 - A van that cannot fit at the arrival door stays in its original area; the destination reports that after the arrival message. `check_travel` covers forward and return travel with nearby, distant and repairing vans, plus failed parking. The single 1920×1080 capture `verification/van_travel_confirmation.png` was inspected.
+
+## 31 December 2026: roundabout emergency bell
+
+- The suburb plaza has a marked emergency bell. E rings a configured 12-second noise event that draws idle nearby zombies toward the roundabout; a visible 24-second cooldown persists in saves. Direct survivor pursuit and the bridge boss's noise immunity remain intact.
+- `check_emergency_bell` covers interaction, cooldown, saving/migration, attraction, pursuit priority and boss immunity. `check_catalog` passes for all three areas. `parse_all.gd` loads 177 scripts. The single 1920×1080 capture `verification/emergency_bell.png` was inspected.

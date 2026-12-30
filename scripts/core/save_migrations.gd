@@ -3,6 +3,7 @@ extends RefCounted
 const ScreecherState = preload("res://scripts/core/screecher_state.gd")
 const Vehicle = preload("res://scripts/sim/vehicle.gd")
 const Acoustics = preload("res://scripts/sim/noise.gd")
+const EmergencyBell = preload("res://scripts/sim/emergency_bell.gd")
 const RunnerState = preload("res://scripts/core/runner_state.gd")
 const ResidentState = preload("res://scripts/core/resident_state.gd")
 const Medicine = preload("res://scripts/sim/medicine.gd")
@@ -100,6 +101,7 @@ func _steps() -> Dictionary:
 		42: _upgrade_retired_slice,
 		43: _upgrade_caches,
 		44: _upgrade_van_board,
+		45: _upgrade_emergency_bell,
 	}
 
 
@@ -559,5 +561,12 @@ func _upgrade_van_board(data: Dictionary) -> Dictionary:
 		data.materials = int(data.materials) + int(catalog.vehicle.repair_materials)
 	data.vehicle.repair_paid = false
 	data.vehicle.repair_progress = 0.0
+	data.schema_version = 45
+	return data
+
+
+## Emergency bell cooldown starts ready in saves created before the roundabout bell.
+func _upgrade_emergency_bell(data: Dictionary) -> Dictionary:
+	data.emergency_bell = EmergencyBell.initial()
 	data.schema_version = save.SCHEMA
-	return data if save.valid(data) else {}
+	return data

@@ -1,6 +1,14 @@
 {
   "schema_version": 1,
   "town": {
+    "emergency_bell": {
+      "pos": [
+        3180,
+        1170
+      ],
+      "interaction_radius": 64,
+      "cooldown_seconds": 24
+    },
     "core": [
       "hardware",
       "residence",

@@ -13,6 +13,7 @@ const Neighbourhood = preload("res://scripts/sim/neighbourhood.gd")
 const RoadView = preload("res://scripts/presentation/road_view.gd")
 const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
+const EmergencyBell = preload("res://scripts/sim/emergency_bell.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 var visible_world: Rect2
 var world: RefCounted
@@ -120,6 +121,7 @@ func _draw() -> void:
 			draw_rect(Rect2(x + 2, y + 2, 28, 28), Color(0.16 + shade, 0.22 + shade, 0.18 + shade))
 	_water()
 	_streets()
+	_emergency_bell()
 	_exit()
 	_entrance()
 	for p: Dictionary in world.catalog.properties:
@@ -156,6 +158,27 @@ func _draw() -> void:
 	if float(world.shot.left) > 0:
 		draw_line(world.shot.from, world.shot.to, Color("ffe7a0"), 3)
 		draw_circle(world.shot.from, 9, Color("fff0b0"))
+
+
+func _emergency_bell() -> void:
+	if not EmergencyBell.available(world):
+		return
+	var at: Vector2 = EmergencyBell.point(world)
+	if not Rect2(at - Vector2(90, 90), Vector2(180, 180)).intersects(visible_world):
+		return
+	var left: float = EmergencyBell.cooldown_left(world)
+	var ready: bool = left <= 0
+	var accent: Color = TEAL if ready else RUST
+	_ellipse(at + Vector2(1, 18), Vector2(27, 10), Color(0, 0, 0, 0.35))
+	draw_circle(at + Vector2(0, 2), 24, Color("3b5a43"))
+	draw_arc(at + Vector2(0, 2), 24, 0, TAU, 28, accent, 3)
+	draw_rect(Rect2(at + Vector2(-4, -28), Vector2(8, 30)), Color("ab8860"))
+	draw_rect(Rect2(at + Vector2(-18, -36), Vector2(36, 10)), Color("394b4b"))
+	draw_arc(at + Vector2(0, -30), 11, PI, TAU, 16, Color("c1d1d0"), 5)
+	draw_circle(at + Vector2(0, -25), 3, Color("e7dfbf"))
+	_text(at + Vector2(-72, -62), "EMERGENCY BELL", 14, CREAM)
+	var instruction: String = "E RING" if ready else "COOLDOWN %ds" % ceili(left)
+	_text(at + Vector2(-36, 48), instruction, 13, accent)
 
 
 func _property(p: Dictionary) -> void:
