@@ -15,6 +15,7 @@ const Neighbourhood = preload("res://scripts/sim/neighbourhood.gd")
 const Equipment = preload("res://scripts/sim/equipment.gd")
 const Wandering = preload("res://scripts/sim/wandering.gd")
 const Raiding = preload("res://scripts/sim/raiding.gd")
+const Roadworks = preload("res://scripts/sim/roadworks.gd")
 ## Spatial combat and bounded AI. Every actor stays active off camera.
 ## Both are measured from the area's own home markers, so every area's gate guard works the same way.
 const GUARD_LINE_INSET: float = 15.0
@@ -135,10 +136,17 @@ static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 	var target: Dictionary = {}
 	var threats: Array[Dictionary] = []
 	var best: float = 220 if a.order == "Engage" or (free and guarding) else 150
+	var search_radius: float = best
+	var line_target: Dictionary = {}
+	var line_best: float = INF
+	var windup_target: Dictionary = {}
+	var windup_best: float = INF
+	var posted_defender: bool = guarding or a.order in ["Guard", "Home", "Roadguard"]
 	if not Firearms.civilian(a):
+		var reach: float = Equipment.stats(world, a).reach
 		for z: Dictionary in world.zombies:
 			var distance: float = a.pos.distance_to(z.pos)
-			if z.hp <= 0 or distance > maxf(best, world.balance.crowd_radius):
+			if z.hp <= 0 or distance > maxf(search_radius, world.balance.crowd_radius):
 				continue
 			if not world.routes.line_clear(a.pos, z.pos, true):
 				continue
@@ -148,6 +156,20 @@ static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 			if distance < best and (free or z.pos.distance_to(anchor) < 180 or distance < 90):
 				target = z
 				best = distance
+			if not posted_defender or distance >= reach or not (free or z.pos.distance_to(anchor) < 180 or distance < 90):
+				continue
+			if _guard_line_attacker(world, a, z) and distance < line_best:
+				line_target = z
+				line_best = distance
+			elif _dangerous_windup(z) and distance < windup_best:
+				windup_target = z
+				windup_best = distance
+	if not line_target.is_empty():
+		target = line_target
+		best = line_best
+	elif not windup_target.is_empty():
+		target = windup_target
+		best = windup_best
 	var crowded: bool = threats.size() >= int(world.balance.crowd_size)
 	# A patrol can see the group before its usual engagement distance. Approach
 	# the nearest edge slowly instead of sprinting at a more distant patrol mark.
@@ -351,6 +373,54 @@ static func _retreat(world: RefCounted, a: Dictionary, dt: float) -> void:
 	_walk(world, a, shelter, dt, _survivor_speed(world, a))
 	if old.is_equal_approx(a.pos):
 		a.activity = "Waiting for home to be safe" if HomeRest.present(world, a) else "Retreat blocked · check gates"
+
+
+## A recently struck line attacker is identifiable at an actually damaged post.
+static func _guard_line_attacker(world: RefCounted, defender: Dictionary, z: Dictionary) -> bool:
+	if float(z.cooldown) <= 0:
+		return false
+	var margin: float = float(world.balance.barricade_attack_reach) + Routes.RADIUS
+	if defender.order == "Roadguard":
+		for d: Dictionary in world.catalog.barricades:
+			if defender.anchor.distance_to(Roadworks.guard_post(world, d)) > 10.0:
+				continue
+			var state: Dictionary = world.roadworks[d.id]
+			if not Roadworks.active(state) or float(state.hp) >= float(world.balance.barricade_health):
+				return false
+			return _on_attacker_side(Routes.rectangle(d.rect), defender.pos, z.pos, margin)
+		return false
+	if defender.order not in ["Guard", "Home"]:
+		return false
+	var state: Dictionary = world.properties.home
+	if bool(state.open) or float(state.gate_hp) <= 0 or float(state.gate_hp) >= float(world.balance.gate_health):
+		return false
+	var home: Dictionary = world.definition("home")
+	var gate: Vector2 = Routes.point(home.gate)
+	var fence_y: float = gate.y if gate.y == float(home.rect[1]) else gate.y - 8.0
+	var rect := Rect2(gate.x - 44.0, fence_y, 88.0, 8.0)
+	return _on_attacker_side(rect, defender.pos, z.pos, margin)
+
+
+## Restrict breach priority to the side facing away from this defender's post.
+static func _on_attacker_side(rect: Rect2, defender: Vector2, attacker: Vector2, margin: float) -> bool:
+	var center: Vector2 = rect.get_center()
+	if rect.size.x < rect.size.y:
+		var guard_side: float = signf(defender.x - center.x)
+		var attacker_side: float = signf(attacker.x - center.x)
+		return guard_side != 0 and attacker_side == -guard_side and absf(attacker.x - center.x) <= rect.size.x * 0.5 + margin and attacker.y >= rect.position.y - margin and attacker.y <= rect.end.y + margin
+	var guard_side: float = signf(defender.y - center.y)
+	var attacker_side: float = signf(attacker.y - center.y)
+	return guard_side != 0 and attacker_side == -guard_side and absf(attacker.y - center.y) <= rect.size.y * 0.5 + margin and attacker.x >= rect.position.x - margin and attacker.x <= rect.end.x + margin
+
+
+static func _dangerous_windup(z: Dictionary) -> bool:
+	if z.get("kind") == "screecher":
+		var screecher: Dictionary = z.get("screecher", {})
+		return screecher.get("phase", "") == "inhale"
+	if z.get("kind") == "spitter":
+		var spitter: Dictionary = z.get("spitter", {})
+		return spitter.get("phase", "") == "aim"
+	return false
 
 
 static func _walk(world: RefCounted, a: Dictionary, target: Vector2, dt: float, speed: float) -> void:
