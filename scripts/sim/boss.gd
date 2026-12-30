@@ -4,6 +4,7 @@ const Pressure = preload("res://scripts/sim/pressure.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
 const Wandering = preload("res://scripts/sim/wandering.gd")
 const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
+const AreaStock = preload("res://scripts/core/area_stock.gd")
 const HOME: String = "boss"
 const POST_TOLERANCE: float = 12.0
 const EXIT_REACH: float = 60.0
@@ -129,7 +130,7 @@ static func enter_interact(world: RefCounted) -> void:
 		world.travel_requested = origin(world.catalog)
 	else:
 		world.exit_pending = CONFIRM_SECONDS
-		world.note("Go back through the %s to the previous area? Your team and gear come too, and up to %d of each stock. Press E again to confirm." % [str(world.catalog.entrance.name).to_lower(), int(world.balance.area_carry_cap)])
+		world.note("Go back through the %s? Your team and gear come too; carry up to %d of each. %s Press E again to confirm." % [str(world.catalog.entrance.name).to_lower(), int(world.balance.area_carry_cap), _stock_preview(world)])
 
 
 static func entrance_context(world: RefCounted) -> String:
@@ -168,7 +169,14 @@ static func interact(world: RefCounted) -> void:
 		world.travel_requested = destination(world.catalog)
 	else:
 		world.exit_pending = CONFIRM_SECONDS
-		world.note("Leave %s? Your team and gear come too, and up to %d of each stock. Press E again to confirm." % [str(world.catalog.area.name), int(world.balance.area_carry_cap)])
+		world.note("Leave %s? Your team and gear come too; carry up to %d of each. %s Press E again to confirm." % [str(world.catalog.area.name), int(world.balance.area_carry_cap), _stock_preview(world)])
+
+
+## Shows only the stock that the same transfer calculation will leave in this area.
+static func _stock_preview(world: RefCounted) -> String:
+	var transfer: Dictionary = AreaStock.transfer(world)
+	var left: String = stored(transfer["left"])
+	return "Left behind: %s." % left if not left.is_empty() else "No stock left behind."
 
 
 ## Announce the fall once, when it was seen alive in this session.

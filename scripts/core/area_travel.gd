@@ -4,6 +4,7 @@ extends RefCounted
 const SaveState = preload("res://scripts/core/save_state.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Boss = preload("res://scripts/sim/boss.gd")
+const AreaStock = preload("res://scripts/core/area_stock.gd")
 const Equipment = preload("res://scripts/sim/equipment.gd")
 const Jobs = preload("res://scripts/sim/jobs.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
@@ -19,8 +20,9 @@ const VAN_FOLLOW_RANGE: float = 320.0
 
 ## Returns the world for `to_data`'s area, or null when its frozen record is unusable (nothing is changed then).
 static func travel(world: RefCounted, saves: RefCounted, to_data: Dictionary) -> RefCounted:
-	var cap: int = int(world.balance.area_carry_cap)
-	var carried: Dictionary = {"materials": mini(world.materials, cap), "food": mini(world.food, cap), "medicine": mini(world.medicine, cap), "bullets": mini(int(world.firearms.bullets), cap)}
+	var transfer: Dictionary = stock_transfer(world)
+	var carried: Dictionary = transfer["carried"]
+	var left: Dictionary = transfer["left"]
 	var frozen: Dictionary = world.frozen.duplicate(true)
 	var total: float = played(world)
 	var destination: RefCounted
@@ -37,10 +39,10 @@ static func travel(world: RefCounted, saves: RefCounted, to_data: Dictionary) ->
 	var record: Dictionary = saves.snapshot(world)
 	record.frozen = {}
 	record.left_total = total
-	record.materials = world.materials - int(carried.materials)
-	record.food = world.food - int(carried.food)
-	record.medicine = world.medicine - int(carried.medicine)
-	record.firearms.bullets = int(world.firearms.bullets) - int(carried.bullets)
+	record.materials = int(left.materials)
+	record.food = int(left.food)
+	record.medicine = int(left.medicine)
+	record.firearms.bullets = int(left.firearms.bullets)
 	record.player.hp = minf(float(record.player.hp), float(world.balance.player_health))
 	frozen[world.area] = record
 	destination.frozen = frozen
@@ -68,10 +70,15 @@ static func travel(world: RefCounted, saves: RefCounted, to_data: Dictionary) ->
 	Roster.catch_up(destination)
 	destination.note("%s / Arrived. Your team came with you." % str(to_data.area.name))
 	_regrow(destination, away)
-	var left: String = Boss.stored(record)
-	if not left.is_empty():
-		destination.note("Left behind in %s: %s. Go back for it when you need it." % [str(world.catalog.area.name), left])
+	var left_stock: String = Boss.stored(record)
+	if not left_stock.is_empty():
+		destination.note("Left behind in %s: %s. Go back for it when you need it." % [str(world.catalog.area.name), left_stock])
 	return destination
+
+
+## The amounts AreaTravel carries and leaves frozen, shared with the confirmation shown before travel.
+static func stock_transfer(world: RefCounted) -> Dictionary:
+	return AreaStock.transfer(world)
 
 
 ## Seconds played across every area, so time spent elsewhere counts as time away from this one.

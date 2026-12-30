@@ -21,18 +21,27 @@ func check_travel():
 	_expect("the baboon blocks the exit while it lives", world.travel_requested == "" and world.exit_pending == 0.0)
 	Boss.find(world).hp = 0.0
 	world.step(0.1)
-	world.interact()
-	_expect("the first press only asks", world.travel_requested == "" and world.exit_pending > 0.0 and world.context().contains("confirm"))
-	world.step(Boss.CONFIRM_SECONDS + 1.0)
-	_expect("the question lapses", world.exit_pending == 0.0)
-	world.interact()
-	world.interact()
-	_expect("a second press confirms", world.travel_requested == "office")
 	world.materials = 100
 	world.food = 5
+	world.medicine = 45
+	world.firearms.bullets = 70
+	world.interact()
+	_expect("the first press only asks", world.travel_requested == "" and world.exit_pending > 0.0 and world.context().contains("confirm"))
+	var preview: String = world.messages.back()
+	_expect("the exit lists only the supplies over the cap", preview.contains("60 materials") and preview.contains("5 medicine") and preview.contains("30 bullets") and not preview.contains("5 food"))
+	_expect("asking to travel leaves every stock untouched", world.materials == 100 and world.food == 5 and world.medicine == 45 and world.firearms.bullets == 70)
+	world.player.pos = Vector2.ZERO
+	world.step(0.1)
+	_expect("walking away cancels without changing stock", world.exit_pending == 0.0 and world.materials == 100 and world.food == 5 and world.medicine == 45 and world.firearms.bullets == 70)
+	world.player.pos = Boss.exit_rect(data).get_center()
+	world.interact()
+	world.step(Boss.CONFIRM_SECONDS + 1.0)
+	_expect("the question lapses without changing stock", world.exit_pending == 0.0 and world.materials == 100 and world.food == 5 and world.medicine == 45 and world.firearms.bullets == 70)
+	world.interact()
+	world.interact()
+	_expect("a second press confirms without spending stock yet", world.travel_requested == "office" and world.materials == 100 and world.food == 5 and world.medicine == 45 and world.firearms.bullets == 70)
 	world.properties.residence.looted = true
 	world.firearms.owned = true
-	world.firearms.bullets = 70
 	world.properties.garage.looted = true
 	world.equipment.crowbar = "you"
 	var team: int = world.survivors.size()
@@ -44,10 +53,21 @@ func check_travel():
 	_expect("travel produces the new area", arrived != null and arrived.area == "office")
 	_expect("every traveller arrives on walkable ground", arrived.survivors.all(func(a: Dictionary) -> bool: return arrived.routes.walkable(a.pos)))
 	_expect("the team and gear come along", arrived.survivors.size() == team and arrived.equipment.crowbar == "you" and "crowbar" in arrived.unlocks and arrived.firearms.owned)
-	_expect("stock is capped by the carry limit", arrived.materials == int(data.balance.area_carry_cap) + int(data.balance.starting_materials) and arrived.food == 5 + int(data.balance.starting_food))
-	_expect("the area left is frozen with the surplus", arrived.frozen.has("suburb") and arrived.frozen.suburb.materials == 60)
+	var cap: int = int(data.balance.area_carry_cap)
+	var new_office: RefCounted = World.new(annex)
+	_expect("only capped stock arrives in the new area", arrived.materials == new_office.materials + cap and arrived.food == new_office.food + 5 and arrived.medicine == new_office.medicine + cap and arrived.firearms.bullets == new_office.firearms.bullets + cap)
+	_expect("the area keeps exactly each stock's over-cap remainder", arrived.frozen.has("suburb") and arrived.frozen.suburb.materials == 60 and arrived.frozen.suburb.food == 0 and arrived.frozen.suburb.medicine == 5 and arrived.frozen.suburb.firearms.bullets == 30)
+	var transfer: Dictionary = AreaTravel.stock_transfer(world)
+	_expect("the preview uses the same amounts that travel stores", Boss.stored(arrived.frozen.suburb) == Boss.stored(transfer.left))
 	_expect("the way back names the stores waiting", Boss.waiting(arrived).contains("60 materials"))
 	_expect("arrival says what was left behind", arrived.messages.any(func(m: String) -> bool: return m.begins_with("Left behind in")))
+	arrived.interact()
+	var return_preview: String = arrived.messages.back()
+	_expect("the entrance previews stock left on the return trip", return_preview.contains("18 materials") and not return_preview.contains("food") and not return_preview.contains("medicine") and not return_preview.contains("bullets"))
+	var return_stock: Array[int] = [arrived.materials, arrived.food, arrived.medicine, arrived.firearms.bullets]
+	arrived.player.pos = Vector2(1200, 1100)
+	arrived.step(0.1)
+	_expect("canceling the return confirmation changes no stock", arrived.exit_pending == 0.0 and arrived.materials == return_stock[0] and arrived.food == return_stock[1] and arrived.medicine == return_stock[2] and arrived.firearms.bullets == return_stock[3])
 	var annex_saves := SaveState.new(annex, "user://check_travel.json")
 	_expect("the new area saves and loads", annex_saves.restore(JSON.parse_string(JSON.stringify(annex_saves.snapshot(arrived)))) != null)
 	_round_trip(data, annex)
