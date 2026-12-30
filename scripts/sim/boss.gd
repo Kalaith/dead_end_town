@@ -6,6 +6,9 @@ const Wandering = preload("res://scripts/sim/wandering.gd")
 const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
 const AreaStock = preload("res://scripts/core/area_stock.gd")
 const VehicleTransfer = preload("res://scripts/sim/vehicle_transfer.gd")
+const Vehicle = preload("res://scripts/sim/vehicle.gd")
+const Equipment = preload("res://scripts/sim/equipment.gd")
+const Runner = preload("res://scripts/sim/runner.gd")
 const HOME: String = "boss"
 const POST_TOLERANCE: float = 12.0
 const EXIT_REACH: float = 60.0
@@ -44,6 +47,9 @@ static func _actor(world: RefCounted, id: String, kind: String, pos: Array) -> D
 	z.home = HOME
 	z.raid = false
 	Pressure.give_kind(world.catalog, z, kind)
+	if kind == "warden":
+		z.runner.next_attack = "charge"
+		z.runner.sweep_hits = []
 	return z
 
 
@@ -87,6 +93,105 @@ static func return_to_post(world: RefCounted, z: Dictionary, dt: float) -> void:
 		return
 	var next: Vector2 = post if world.routes.travel_clear(z.pos, post) else world.routes.waypoint(z.pos, post)
 	Wandering.advance(world, z, post if next.is_equal_approx(z.pos) else next, dt)
+
+
+## Warden-only second phase. Its sweep uses the saved runner record so tells and recovery resume exactly.
+static func attack_step(world: RefCounted, z: Dictionary, target: Dictionary, dt: float) -> bool:
+	if not guards(world, z) or z.get("kind") != "warden":
+		return false
+	if not z.has("runner"):
+		z.runner = Runner.initial()
+	var state: Dictionary = z.runner
+	if not state.has("next_attack"):
+		state.next_attack = "charge"
+	if not state.has("sweep_hits"):
+		state.sweep_hits = []
+	var config: Dictionary = ZombieTypes.kind(world.catalog, z)
+	if state.phase in ["sweep_tell", "sweep", "sweep_recover"]:
+		_sweep_step(world, z, dt)
+		return true
+	if not second_phase(world, z):
+		return false
+	if state.phase == "idle" and state.next_attack == "sweep" and not target.is_empty() and z.pos.distance_to(target.pos) <= float(config.sweep_range) and float(state.retry) <= 0 and float(z.cooldown) <= 0 and world.routes.line_clear(z.pos, target.pos):
+		_begin_sweep(z, state, config, z.pos.direction_to(target.pos))
+		return true
+	var previous_phase: String = str(state.phase)
+	var handled: bool = Runner.step(world, z, target, dt)
+	if previous_phase == "dash" and state.phase == "recover":
+		state.next_attack = "sweep"
+	return handled
+
+
+static func second_phase(world: RefCounted, z: Dictionary) -> bool:
+	if z.get("kind") != "warden":
+		return false
+	var config: Dictionary = ZombieTypes.kind(world.catalog, z)
+	return float(z.hp) <= ZombieTypes.full_health(world.catalog, z) * float(config.get("second_phase_health_ratio", 0.5))
+
+
+static func _begin_sweep(z: Dictionary, state: Dictionary, config: Dictionary, direction: Vector2) -> void:
+	if direction.is_zero_approx():
+		direction = z.facing
+	direction = direction.normalized()
+	state.phase = "sweep_tell"
+	state.left = float(config.sweep_tell)
+	state.distance = 0.0
+	state.dx = direction.x
+	state.dy = direction.y
+	state.sweep_hits = []
+	z.facing = direction
+
+
+static func _sweep_step(world: RefCounted, z: Dictionary, dt: float) -> void:
+	var state: Dictionary = z.runner
+	var config: Dictionary = ZombieTypes.kind(world.catalog, z)
+	state.retry = maxf(0.0, float(state.retry) - dt)
+	if state.phase == "sweep_tell":
+		state.left = maxf(0.0, float(state.left) - dt)
+		if float(state.left) <= 0:
+			state.phase = "sweep"
+			state.left = float(config.sweep_active)
+		return
+	if state.phase == "sweep":
+		_sweep_contacts(world, z, config)
+		state.left = maxf(0.0, float(state.left) - dt)
+		if float(state.left) <= 0:
+			state.phase = "sweep_recover"
+			state.left = float(config.sweep_recovery)
+			state.retry = maxf(float(state.retry), float(config.sweep_cooldown))
+			z.cooldown = maxf(float(z.cooldown), float(config.cooldown))
+			state.next_attack = "charge"
+		return
+	state.left = maxf(0.0, float(state.left) - dt)
+	if float(state.left) <= 0:
+		state.phase = "idle"
+		state.sweep_hits = []
+
+
+static func _sweep_contacts(world: RefCounted, z: Dictionary, config: Dictionary) -> void:
+	var state: Dictionary = z.runner
+	var direction := Vector2(float(state.dx), float(state.dy)).normalized()
+	var reach: float = float(config.sweep_range)
+	var cone_dot: float = cos(deg_to_rad(float(config.sweep_half_angle_degrees)))
+	var hit_ids: Array = state.get("sweep_hits", [])
+	for person: Dictionary in [world.player] + world.survivors:
+		if float(person.hp) <= 0 or Vehicle.occupant(world, person) or hit_ids.has(person.id):
+			continue
+		if Routes.point(world.catalog.boss.post).distance_to(person.pos) > float(world.catalog.boss.leash):
+			continue
+		var offset: Vector2 = person.pos - z.pos
+		var distance: float = offset.length()
+		if distance <= 0.001 or distance > reach or direction.dot(offset / distance) < cone_dot or not world.routes.line_clear(z.pos, person.pos):
+			continue
+		hit_ids.append(str(person.id))
+		var damage: float = float(config.sweep_damage)
+		if Equipment.protected(world, person):
+			damage *= float(world.balance.armour_damage_multiplier)
+		if Equipment.shielded(world, person) and person.facing.dot(person.pos.direction_to(z.pos)) > 0.2:
+			damage *= float(world.balance.shield_damage_multiplier)
+		person.hp = maxf(0.0, float(person.hp) - damage)
+		person.flash = 0.18
+	state.sweep_hits = hit_ids
 
 
 ## The area after this one in campaign order, or "" at the end of the campaign.

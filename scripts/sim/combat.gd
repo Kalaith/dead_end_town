@@ -372,6 +372,8 @@ static func _zombie(world: RefCounted, z: Dictionary, dt: float) -> void:
 	if guard:
 		target = Boss.leashed(world, target)
 	Acoustics.observe(world, z, target)
+	if Boss.attack_step(world, z, target, dt):
+		return
 	if Runner.step(world, z, target, dt):
 		return
 	if Screecher.step(world, z, target, dt):

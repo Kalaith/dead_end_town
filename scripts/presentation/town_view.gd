@@ -325,6 +325,8 @@ func _actor(a: Dictionary, zombie: bool) -> void:
 		_screecher_tell(a)
 	if zombie and a.get("kind") == "spitter":
 		_spitter_tell(a)
+	if zombie and a.get("kind") == "warden":
+		_warden_sweep(a)
 	if zombie and ZombieTypes.kind(world.catalog, a).get("boss", false):
 		_baboon(a)
 		return
@@ -449,6 +451,34 @@ func _baboon(a: Dictionary) -> void:
 	draw_circle(head - direction.orthogonal() * 6 + direction * 6, 2.5, CREAM)
 	_text(pos + Vector2(-26, -74), str(ZombieTypes.kind(world.catalog, a).name).to_upper(), 14, CREAM)
 	_meter(pos + Vector2(-32, 14), 64, float(a.hp) / ZombieTypes.full_health(world.catalog, a), RUST)
+
+
+func _warden_sweep(a: Dictionary) -> void:
+	var state: Dictionary = a.runner
+	if state.phase not in ["sweep_tell", "sweep", "sweep_recover"]:
+		return
+	var config: Dictionary = ZombieTypes.kind(world.catalog, a)
+	if state.phase == "sweep_recover":
+		var progress: float = 1.0 - float(state.left) / float(config.sweep_recovery)
+		draw_arc(a.pos, 27, -PI / 2, -PI / 2 + TAU * clampf(progress, 0.0, 1.0), 32, CREAM, 3)
+		_text(a.pos + Vector2(-34, -58), "RECOVERY", 13, CREAM)
+		_meter(a.pos + Vector2(-30, -50), 60, progress, CREAM)
+		return
+	var direction := Vector2(float(state.dx), float(state.dy)).normalized()
+	var half_angle: float = deg_to_rad(float(config.sweep_half_angle_degrees))
+	var start: float = direction.angle() - half_angle
+	var finish: float = direction.angle() + half_angle
+	var tint: Color = Color(0.86, 0.52, 0.3, 0.18) if state.phase == "sweep_tell" else Color(0.96, 0.72, 0.36, 0.28)
+	var fan := PackedVector2Array([a.pos])
+	for i: int in range(25):
+		fan.append(a.pos + Vector2.RIGHT.rotated(lerpf(start, finish, float(i) / 24.0)) * float(config.sweep_range))
+	draw_colored_polygon(fan, tint)
+	draw_arc(a.pos, float(config.sweep_range), start, finish, 32, CREAM, 3)
+	draw_line(a.pos, a.pos + direction.rotated(-half_angle) * float(config.sweep_range), CREAM, 2)
+	draw_line(a.pos, a.pos + direction.rotated(half_angle) * float(config.sweep_range), CREAM, 2)
+	var progress: float = 1.0 - float(state.left) / float(config.sweep_tell) if state.phase == "sweep_tell" else 1.0 - float(state.left) / float(config.sweep_active)
+	_text(a.pos + Vector2(-24, -62), "SWEEP", 14, CREAM)
+	_meter(a.pos + Vector2(-30, -54), 60, progress, CREAM)
 
 
 func _runner_tell(a: Dictionary) -> void:
