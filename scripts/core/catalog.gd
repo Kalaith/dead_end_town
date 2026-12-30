@@ -224,6 +224,8 @@ static func _zombie_types(data: Dictionary, errors: Array[String]) -> void:
 			rules.number_between(type_data, "plate_arc_degrees", 1.0, 180.0)
 			rules.number_between(type_data, "plate_damage_multiplier", 0.01, 1.0)
 			rules.number_between(type_data, "turn_speed", 1.0, 360.0)
+			rules.number_between(type_data, "attack_turn_speed", 1.0, 360.0)
+			rules.number_between(type_data, "attack_windup", 0.01, 100.0)
 			if rules.list(type_data, "plate_bypass_weapons", false):
 				for weapon: Variant in type_data.plate_bypass_weapons:
 					if not weapon is String or str(weapon).is_empty():

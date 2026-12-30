@@ -540,6 +540,6 @@ Still needing development (second look, most important first):
 
 ## 31 December 2026: the Security Office Armoured encounter
 
-- Added the catalogue Armoured as one permanent Security Office resident: 130 health, 40 speed, 12 contact damage and 1.4 seconds of recovery. Its 120-degree front plate halves melee and pistol hits, the crowbar bypasses it, and its facing turns gradually while pursuing.
-- `check_armoured` covers the front, side and rear damage windows, crowbar and pistol, contact recovery, old-save addition, save/load, and a trip away and back after defeat. `check_catalog` passes and `parse_all.gd` loads 183 scripts.
-- The focused 1920×1080 Security Office capture was inspected at `docs/verification/office_armoured.png`.
+- Added the catalogue Armoured as one permanent Security Office resident: 130 health, 40 speed, 12 contact damage and 1.4 seconds of recovery. Its 120-degree front plate halves melee and pistol hits, and the crowbar bypasses it. Pursuit turns up to 120 degrees per second; a committed 0.8-second contact wind-up turns up to 60 degrees per second and shows a bright strike arc. The strike only checks its original target at resolution, so leaving contact range or losing line of sight makes it miss.
+- `check_armoured` covers the pursuit and wind-up turn limits, frontal damage, a successful rear flank, misses without retargeting, exact mid-wind-up save/load and one damage event, old-save addition, and a trip away and back after defeat. `check_catalog` validates the attack data; `parse_all.gd` loads the changed scripts.
+- The focused 1920×1080 Security Office wind-up capture was inspected at `docs/verification/office_armoured.png`.

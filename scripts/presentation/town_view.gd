@@ -344,6 +344,8 @@ func _actor(a: Dictionary, zombie: bool) -> void:
 		return
 	if zombie and a.has("runner"):
 		_runner_tell(a)
+	if zombie and a.get("kind") == "armoured":
+		_armoured_tell(a)
 	if zombie and a.get("kind") == "screecher":
 		_screecher_tell(a)
 	if zombie and a.get("kind") == "spitter":
@@ -444,6 +446,21 @@ func _armoured_plate(pos: Vector2, facing: Vector2) -> void:
 		draw_line(plate[i], plate[(i + 1) % plate.size()], Color("303b40"), 3)
 	draw_line(center + direction * 8.0, center - direction * 5.0, Color("586c72"), 3)
 	draw_line(center + direction * 9.0 + side * 5.0, center + direction * 9.0 - side * 5.0, CREAM, 2)
+
+
+## A bright contact arc and loading ring make the committed strike visible from any side.
+func _armoured_tell(zombie: Dictionary) -> void:
+	var state: Dictionary = zombie.get("armoured", {})
+	if state.get("phase") != "windup":
+		return
+	var facing: Vector2 = zombie.facing.normalized()
+	if facing.is_zero_approx():
+		facing = Vector2.DOWN
+	var progress: float = 1.0 - clampf(float(state.left) / float(world.catalog.zombies.types.armoured.attack_windup), 0.0, 1.0)
+	var center: Vector2 = zombie.pos + Vector2(0, -8)
+	draw_arc(center, 19.0 + progress * 11.0, 0.0, TAU, 32, Color("ffb35c"), 3)
+	draw_arc(center, 34.0, facing.angle() - deg_to_rad(52.0), facing.angle() + deg_to_rad(52.0), 20, Color("ffd166"), 5)
+	draw_line(center + facing * 16.0, center + facing * 31.0, CREAM, 4)
 
 
 ## The way out: a wreck-and-barrier roadblock while the boss lives, an open gap with an arrow once it is down.

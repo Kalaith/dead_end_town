@@ -80,6 +80,8 @@
         "plate_damage_multiplier": 0.5,
         "plate_bypass_weapons": ["crowbar"],
         "turn_speed": 120,
+        "attack_turn_speed": 60,
+        "attack_windup": 0.8,
         "threat_cost": 3
       },
       "baboon": {

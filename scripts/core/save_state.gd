@@ -6,6 +6,7 @@ const Facility = preload("res://scripts/sim/facility.gd")
 const AttentionState = preload("res://scripts/core/attention_state.gd")
 const RunnerState = preload("res://scripts/core/runner_state.gd")
 const BossState = preload("res://scripts/core/boss_state.gd")
+const ArmouredState = preload("res://scripts/core/armoured_state.gd")
 const FieldMedicineState = preload("res://scripts/core/field_medicine_state.gd")
 const CompanionRescueState = preload("res://scripts/core/companion_rescue_state.gd")
 const MedicineState = preload("res://scripts/core/medicine_state.gd")
@@ -192,7 +193,7 @@ func valid(data: Dictionary) -> bool:
 			return false
 		ids.append(a.id)
 	for z: Variant in data.zombies:
-		if not RunnerState.valid(z, catalog) or not ScreecherState.valid(z, catalog) or not SpitterState.valid(z, catalog):
+		if not RunnerState.valid(z, catalog) or not ScreecherState.valid(z, catalog) or not SpitterState.valid(z, catalog) or not ArmouredState.valid(z, catalog):
 			return false
 		if not z.get("raid") is bool or not z.get("home") is String:
 			return false

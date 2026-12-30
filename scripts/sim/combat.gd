@@ -15,6 +15,7 @@ const Neighbourhood = preload("res://scripts/sim/neighbourhood.gd")
 const Equipment = preload("res://scripts/sim/equipment.gd")
 const Wandering = preload("res://scripts/sim/wandering.gd")
 const Raiding = preload("res://scripts/sim/raiding.gd")
+const Armoured = preload("res://scripts/sim/armoured.gd")
 const Roadworks = preload("res://scripts/sim/roadworks.gd")
 ## Spatial combat and bounded AI. Every actor stays active off camera.
 ## Both are measured from the area's own home markers, so every area's gate guard works the same way.
@@ -451,6 +452,8 @@ static func _zombie(world: RefCounted, z: Dictionary, dt: float) -> void:
 	if Screecher.step(world, z, target, dt):
 		return
 	if Spitter.step(world, z, target, dt):
+		return
+	if Armoured.step(world, z, target, dt):
 		return
 	if not target.is_empty() and best < 29.0 and world.routes.line_clear(z.pos, target.pos) and float(z.cooldown) <= 0 and not Vehicle.occupant(world, target):
 		target.hp = maxf(0.0, float(target.hp) - incoming_damage(world, target, z.pos, z))

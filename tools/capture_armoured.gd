@@ -17,10 +17,10 @@ func tour() -> void:
 			armoured = zombie
 		else:
 			zombie.hp = 0.0
-	armoured.pos = Vector2(1395.0, 826.0)
+	armoured.pos = Vector2(1450.0, 826.0)
 	armoured.facing = Vector2.RIGHT
-	armoured.cooldown = 1.0
-	world.player.pos = Vector2(1480.0, 826.0)
+	armoured.cooldown = 0.0
+	world.player.pos = Vector2(1470.0, 826.0)
 	world.player.facing = Vector2.LEFT
 	world.player.cooldown = 0.0
 	await seconds(0.25)

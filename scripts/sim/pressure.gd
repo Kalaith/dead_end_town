@@ -3,6 +3,7 @@ extends RefCounted
 const Screecher = preload("res://scripts/sim/screecher.gd")
 const Spitter = preload("res://scripts/sim/spitter.gd")
 const Runner = preload("res://scripts/sim/runner.gd")
+const Armoured = preload("res://scripts/sim/armoured.gd")
 const Plan = preload("res://scripts/sim/migration_plan.gd")
 const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
@@ -31,6 +32,8 @@ static func give_kind(catalog: Dictionary, z: Dictionary, kind: String) -> void:
 		z.screecher = Screecher.initial()
 	elif kind == "spitter":
 		z.spitter = Spitter.initial()
+	elif kind == "armoured":
+		z.armoured = Armoured.initial()
 
 
 static func claimed(world: RefCounted, id: String) -> void:
