@@ -138,9 +138,7 @@ static func post_guard(world: RefCounted) -> void:
 	var chosen: Dictionary = {}
 	var best: float = INF
 	for a: Dictionary in world.survivors:
-		if a.id == "ellis":
-			continue
-		if float(a.hp) <= 0:
+		if not _guard_available(world, a):
 			continue
 		if a.order == "Roadguard" and a.anchor.distance_to(post) < 10:
 			world.note("%s already guards this barricade." % a.name)
@@ -150,7 +148,7 @@ static func post_guard(world: RefCounted) -> void:
 			best = distance
 			chosen = a
 	if chosen.is_empty():
-		world.note("No standing survivor is available to guard the road.")
+		world.note("No available fighter can leave their current assignment to guard the road.")
 		return
 	chosen.job = ""
 	chosen.order = "Roadguard"
@@ -160,6 +158,17 @@ static func post_guard(world: RefCounted) -> void:
 	chosen.duty.temporary = false
 	chosen.duty.return_task = ""
 	world.note("%s: %s" % [chosen.name, d.name])
+
+
+static func _guard_available(world: RefCounted, a: Dictionary) -> bool:
+	if a.id == "ellis" or float(a.hp) <= 0:
+		return false
+	if world.rescue_jobs.has(a.id) or a.order in ["Rescue", "Field"]:
+		return false
+	if world.vehicle.riders.has(a.id) or world.field_care.has(a.id):
+		return false
+	# A post may take someone free to defend, but it must not erase an active work order.
+	return a.order in ["Idle", "Guard", "Home", "Follow", "Hold", "Engage", "Roadguard"]
 
 
 static func step(world: RefCounted, dt: float) -> void:

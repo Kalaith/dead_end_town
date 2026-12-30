@@ -532,3 +532,8 @@ Still needing development (second look, most important first):
 
 - The suburb plaza has a marked emergency bell. E rings a configured 12-second noise event that draws idle nearby zombies toward the roundabout; a visible 24-second cooldown persists in saves. Direct survivor pursuit and the bridge boss's noise immunity remain intact.
 - `check_emergency_bell` covers interaction, cooldown, saving/migration, attraction, pursuit priority and boss immunity. `check_catalog` passes for all three areas. `parse_all.gd` loads 177 scripts. The single 1920×1080 capture `verification/emergency_bell.png` was inspected.
+
+## 31 December 2026: barricade guard orders preserve active assignments
+
+- Posting a road guard now skips casualties, active rescue and field treatment, seated passengers, Ellis and survivors on active work orders. If nobody is available, the player gets a clear refusal and those assignments stay intact.
+- `check_road_guard` covers a successful post around protected assignments and refusal with every survivor unavailable. `parse_all.gd` loads 179 scripts.
