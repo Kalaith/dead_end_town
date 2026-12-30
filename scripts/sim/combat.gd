@@ -83,6 +83,15 @@ static func step(world: RefCounted, dt: float) -> void:
 
 static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 	var previous: String = a.activity
+	var slam_dodge: Dictionary = Boss.slam_dodge(world, a.pos)
+	if bool(slam_dodge.active):
+		var slam_spot: Vector2 = slam_dodge.spot
+		if slam_spot.is_finite() and not slam_spot.is_equal_approx(a.pos):
+			a.activity = "Dodging ground slam"
+			_walk(world, a, slam_spot, dt, _survivor_speed(world, a))
+		else:
+			a.activity = "Ground slam escape blocked"
+		return
 	# Visible Runner and boss lanes join spit hazards in the same local, duty-preserving footwork.
 	var dodge: Dictionary = Spacing.dodge(world, a.pos)
 	if bool(dodge.active):

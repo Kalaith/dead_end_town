@@ -327,6 +327,8 @@ func _actor(a: Dictionary, zombie: bool) -> void:
 		_spitter_tell(a)
 	if zombie and a.get("kind") == "warden":
 		_warden_sweep(a)
+	if zombie and a.get("kind") == "foreman":
+		_foreman_slam(a)
 	if zombie and ZombieTypes.kind(world.catalog, a).get("boss", false):
 		_baboon(a)
 		return
@@ -479,6 +481,27 @@ func _warden_sweep(a: Dictionary) -> void:
 	var progress: float = 1.0 - float(state.left) / float(config.sweep_tell) if state.phase == "sweep_tell" else 1.0 - float(state.left) / float(config.sweep_active)
 	_text(a.pos + Vector2(-24, -62), "SWEEP", 14, CREAM)
 	_meter(a.pos + Vector2(-30, -54), 60, progress, CREAM)
+
+
+func _foreman_slam(a: Dictionary) -> void:
+	if not a.has("runner") or a.runner.phase not in ["slam_tell", "slam_recover"]:
+		return
+	var state: Dictionary = a.runner
+	var config: Dictionary = ZombieTypes.kind(world.catalog, a)
+	if state.phase == "slam_tell":
+		var progress: float = clampf(1.0 - float(state.left) / float(config.slam_tell), 0.0, 1.0)
+		var radius: float = float(config.slam_radius)
+		var edge: float = maxf(5.0, radius * progress)
+		draw_circle(a.pos, edge, Color(0.88, 0.25, 0.12, 0.12 + progress * 0.12))
+		draw_arc(a.pos, radius, 0.0, TAU, 80, Color(0.96, 0.72, 0.36, 0.65), 2)
+		draw_arc(a.pos, edge, 0.0, TAU, 80, Color("f0a85c"), 5)
+		_text(a.pos + Vector2(-44, -108), "GROUND SLAM", 14, CREAM)
+		_meter(a.pos + Vector2(-34, -94), 68, progress, Color("f0a85c"))
+	else:
+		var recovery: float = 1.0 - float(state.left) / float(config.slam_recovery)
+		draw_arc(a.pos, 27, -PI / 2, -PI / 2 + TAU * clampf(recovery, 0.0, 1.0), 32, CREAM, 3)
+		_text(a.pos + Vector2(-34, -58), "RECOVERY", 13, CREAM)
+		_meter(a.pos + Vector2(-30, -50), 60, recovery, CREAM)
 
 
 func _runner_tell(a: Dictionary) -> void:

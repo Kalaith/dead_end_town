@@ -97,7 +97,11 @@ static func return_to_post(world: RefCounted, z: Dictionary, dt: float) -> void:
 
 ## Warden-only second phase. Its sweep uses the saved runner record so tells and recovery resume exactly.
 static func attack_step(world: RefCounted, z: Dictionary, target: Dictionary, dt: float) -> bool:
-	if not guards(world, z) or z.get("kind") != "warden":
+	if not guards(world, z):
+		return false
+	if z.get("kind") == "foreman":
+		return _foreman_step(world, z, target, dt)
+	if z.get("kind") != "warden":
 		return false
 	if not z.has("runner"):
 		z.runner = Runner.initial()
@@ -120,6 +124,104 @@ static func attack_step(world: RefCounted, z: Dictionary, target: Dictionary, dt
 	if previous_phase == "dash" and state.phase == "recover":
 		state.next_attack = "sweep"
 	return handled
+
+
+## The Foreman alternates its normal committed charge with a stationary, saved ground slam.
+static func _foreman_step(world: RefCounted, z: Dictionary, target: Dictionary, dt: float) -> bool:
+	if not z.has("runner"):
+		z.runner = Runner.initial()
+	var state: Dictionary = z.runner
+	var config: Dictionary = ZombieTypes.kind(world.catalog, z)
+	if not state.has("slam_retry"):
+		state.slam_retry = float(config.slam_cooldown)
+	if not state.has("slam_hits"):
+		state.slam_hits = []
+	if not state.has("slam_hit"):
+		state.slam_hit = false
+	state.slam_retry = maxf(0.0, float(state.slam_retry) - dt)
+	if float(state.slam_retry) <= 0.000001:
+		state.slam_retry = 0.0
+	if state.phase in ["slam_tell", "slam_recover"]:
+		_slam_step(world, z, config, dt)
+		return true
+	if state.phase in ["tell", "dash", "recover"]:
+		return Runner.step(world, z, target, dt)
+	if float(state.slam_retry) <= 0 and not target.is_empty() and z.pos.distance_to(target.pos) <= float(config.slam_radius) + 70.0:
+		_begin_slam(z, state, config)
+		return true
+	return Runner.step(world, z, target, dt)
+
+
+static func _begin_slam(z: Dictionary, state: Dictionary, config: Dictionary) -> void:
+	state.phase = "slam_tell"
+	state.left = float(config.slam_tell)
+	state.slam_retry = float(config.slam_cooldown)
+	state.slam_hits = []
+	state.slam_hit = false
+	z.cooldown = maxf(float(z.cooldown), float(config.slam_tell) + float(config.slam_recovery))
+
+
+static func _slam_step(world: RefCounted, z: Dictionary, config: Dictionary, dt: float) -> void:
+	var state: Dictionary = z.runner
+	state.left = maxf(0.0, float(state.left) - dt)
+	if state.phase == "slam_tell":
+		if float(state.left) <= 0.000001:
+			state.phase = "slam_recover"
+			state.left = float(config.slam_recovery)
+			if not bool(state.slam_hit):
+				state.slam_hit = true
+				_slam_contacts(world, z, config, state)
+		return
+	if float(state.left) <= 0.000001:
+		state.phase = "idle"
+		state.left = 0.0
+		state.slam_hits = []
+		state.slam_hit = false
+
+
+static func _slam_contacts(world: RefCounted, z: Dictionary, config: Dictionary, state: Dictionary) -> void:
+	var hit_ids: Array = state.get("slam_hits", [])
+	var radius: float = float(config.slam_radius)
+	for person: Dictionary in [world.player] + world.survivors:
+		if float(person.hp) <= 0 or Vehicle.occupant(world, person) or hit_ids.has(person.id):
+			continue
+		if z.pos.distance_to(person.pos) > radius or not world.routes.line_clear(z.pos, person.pos):
+			continue
+		hit_ids.append(str(person.id))
+		var damage: float = float(config.slam_damage)
+		if Equipment.protected(world, person):
+			damage *= float(world.balance.armour_damage_multiplier)
+		if Equipment.shielded(world, person) and person.facing.dot(person.pos.direction_to(z.pos)) > 0.2:
+			damage *= float(world.balance.shield_damage_multiplier)
+		person.hp = maxf(0.0, float(person.hp) - damage)
+		person.flash = 0.18
+	state.slam_hits = hit_ids
+
+
+## Companions leave a Foreman's visible slam radius when the tell is active.
+static func slam_dodge(world: RefCounted, pos: Vector2) -> Dictionary:
+	var z: Dictionary = find(world)
+	if z.is_empty() or z.get("kind") != "foreman" or not z.has("runner") or z.runner.phase != "slam_tell":
+		return {"active": false, "spot": Vector2.INF}
+	var config: Dictionary = ZombieTypes.kind(world.catalog, z)
+	var radius: float = float(config.slam_radius)
+	if z.pos.distance_to(pos) > radius or not world.routes.line_clear(z.pos, pos):
+		return {"active": false, "spot": Vector2.INF}
+	var outward: Vector2 = z.pos.direction_to(pos)
+	if outward.is_zero_approx():
+		outward = Vector2.UP
+	var chosen: Vector2 = pos
+	var best: float = -INF
+	for index: int in range(16):
+		var direction: Vector2 = outward.rotated(TAU * float(index) / 16.0)
+		var end: Vector2 = z.pos + direction * (radius + 24.0)
+		if not world.routes.travel_clear(pos, end):
+			continue
+		var score: float = direction.dot(outward)
+		if score > best:
+			best = score
+			chosen = end
+	return {"active": true, "spot": chosen}
 
 
 static func second_phase(world: RefCounted, z: Dictionary) -> bool:

@@ -146,6 +146,11 @@
         "lunge_speed": 340,
         "lunge_recovery": 2.4,
         "lunge_cooldown": 6,
+        "slam_tell": 1.7,
+        "slam_radius": 190,
+        "slam_damage": 58,
+        "slam_recovery": 2.4,
+        "slam_cooldown": 8.5,
         "uninterruptible": true,
         "boss": true,
         "threat_cost": 20
