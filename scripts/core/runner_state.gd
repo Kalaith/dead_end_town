@@ -12,6 +12,9 @@ static func content(data: Dictionary, errors: Array[String]) -> void:
 		if data.zombies.types[type_id] is Dictionary and data.zombies.types[type_id].has("lunge_range"):
 			for key: String in ["lunge_range", "lunge_tell", "lunge_distance", "lunge_speed", "lunge_recovery", "lunge_cooldown"]:
 				rules.number_between(data.zombies.types[type_id], key, 0.01, 1000.0)
+		if type_id == "breaker" and data.zombies.types[type_id] is Dictionary:
+			rules.number_between(data.zombies.types[type_id], "lunge_brace_hit_threshold", 0.01, 1000.0)
+			rules.number_between(data.zombies.types[type_id], "lunge_brace_extension", 0.01, 1.0)
 	for property: Dictionary in data.properties:
 		if not property.has("resident_kinds"):
 			continue
@@ -37,13 +40,20 @@ static func valid(z: Dictionary, catalog: Dictionary) -> bool:
 	for key: String in ["left", "distance", "retry", "dx", "dy"]:
 		if not Rules.finite(state.get(key)):
 			return false
+	if state.has("brace_extended") and not state.brace_extended is bool:
+		return false
+	if bool(state.get("brace_extended", false)) and z.get("kind") != "breaker":
+		return false
 	var direction := Vector2(float(state.dx), float(state.dy))
 	if absf(direction.length() - 1.0) > 0.001 or float(state.retry) < 0 or float(state.retry) > float(config.lunge_cooldown):
 		return false
 	if float(state.distance) < 0 or float(state.distance) > float(config.lunge_distance) or float(state.left) < 0:
 		return false
 	if state.phase == "tell":
-		return float(state.left) <= float(config.lunge_tell) and float(state.distance) == 0
+		var tell_limit: float = float(config.lunge_tell)
+		if z.get("kind") == "breaker" and bool(state.get("brace_extended", false)):
+			tell_limit += float(config.lunge_brace_extension)
+		return float(state.left) <= tell_limit and float(state.distance) == 0
 	if state.phase == "recover":
 		return float(state.left) <= float(config.lunge_recovery) and float(state.distance) == 0
 	return float(state.left) == 0 and (state.phase == "dash" or float(state.distance) == 0)

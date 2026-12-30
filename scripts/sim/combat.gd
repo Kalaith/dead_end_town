@@ -50,9 +50,10 @@ static func strike(world: RefCounted, attacker: Dictionary, direction: Vector2) 
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return attacker.pos.distance_squared_to(a.pos) < attacker.pos.distance_squared_to(b.pos))
 	for i: int in range(mini(candidates.size(), int(weapon.targets))):
 		var target: Dictionary = candidates[i]
-		target.hp = maxf(0, float(target.hp) - float(weapon.damage))
+		var damage: float = float(weapon.damage) * Runner.recovery_damage_multiplier(target)
+		target.hp = maxf(0, float(target.hp) - damage)
 		target.flash = 0.18
-		Runner.interrupt(world, target)
+		Runner.hit(world, target, damage)
 		Screecher.interrupt(world, target)
 		Spitter.interrupt(world, target)
 		target.cooldown = maxf(float(target.cooldown), 0.45)
@@ -172,9 +173,10 @@ static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 	if guarding and not world.properties.home.open:
 		for z: Dictionary in world.zombies:
 			if float(z.hp) > 0 and z.pos.distance_to(Routes.point(world.balance.mara_start) + BARRICADE_OFFSET) < 50 and a.pos.distance_to(Routes.point(world.balance.mara_start)) < 32 and float(a.cooldown) <= 0:
-				z.hp = maxf(0, float(z.hp) - float(Equipment.stats(world, a).damage))
+				var damage: float = float(Equipment.stats(world, a).damage) * Runner.recovery_damage_multiplier(z)
+				z.hp = maxf(0, float(z.hp) - damage)
 				z.flash = 0.18
-				Runner.interrupt(world, z)
+				Runner.hit(world, z, damage)
 				Screecher.interrupt(world, z)
 				Spitter.interrupt(world, z)
 				Acoustics.emit(world, a.id, "impact", a.pos)

@@ -59,9 +59,10 @@ static func shoot(world: RefCounted) -> bool:
 			target = z
 			nearest = along
 	if not target.is_empty():
-		target.hp = maxf(0.0, float(target.hp) - float(rules.damage))
+		var damage: float = float(rules.damage) * Runner.recovery_damage_multiplier(target)
+		target.hp = maxf(0.0, float(target.hp) - damage)
 		target.flash = 0.18
-		Runner.interrupt(world, target)
+		Runner.hit(world, target, damage)
 		Screecher.interrupt(world, target)
 		Spitter.interrupt(world, target)
 		target.cooldown = maxf(float(target.cooldown), 0.45)

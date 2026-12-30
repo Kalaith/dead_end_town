@@ -456,7 +456,14 @@ func _runner_tell(a: Dictionary) -> void:
 	if state.phase not in ["tell", "dash", "recover"]:
 		return
 	if state.phase == "recover":
-		draw_arc(a.pos, 20, 0, TAU, 24, CREAM, 2)
+		if a.get("kind") == "breaker":
+			var recovery: float = float(ZombieTypes.kind(world.catalog, a).lunge_recovery)
+			var progress: float = 1.0 - float(state.left) / recovery
+			draw_arc(a.pos, 25, -PI / 2, -PI / 2 + TAU * clampf(progress, 0.0, 1.0), 32, CREAM, 3)
+			_text(a.pos + Vector2(-34, -57), "RECOVERY", 13, CREAM)
+			_meter(a.pos + Vector2(-30, -50), 60, progress, CREAM)
+		else:
+			draw_arc(a.pos, 20, 0, TAU, 24, CREAM, 2)
 		return
 	var direction := Vector2(float(state.dx), float(state.dy))
 	var config: Dictionary = ZombieTypes.kind(world.catalog, a)
@@ -469,8 +476,10 @@ func _runner_tell(a: Dictionary) -> void:
 		draw_line(a.pos + offset, end + offset, CREAM, 3 if breaker else 2)
 		draw_line(end, end - direction * 13 + offset, CREAM, 3)
 	if state.phase == "tell":
-		_text(a.pos + Vector2(-25, -57), "BRACE" if breaker else "LUNGE", 13, CREAM)
-		_meter(a.pos + Vector2(-30, -50), 60 if breaker else 44, 1.0 - float(state.left) / float(config.lunge_tell), CREAM)
+		var brace_extended: bool = bool(state.get("brace_extended", false))
+		var brace_duration: float = float(config.lunge_tell) + (float(config.lunge_brace_extension) if brace_extended else 0.0) if breaker else float(config.lunge_tell)
+		_text(a.pos + Vector2(-39 if brace_extended and breaker else -25, -57), "BRACE +0.4s" if brace_extended and breaker else "BRACE" if breaker else "LUNGE", 13, CREAM)
+		_meter(a.pos + Vector2(-30, -50), 60 if breaker else 44, 1.0 - float(state.left) / brace_duration, CREAM)
 
 
 func _breaker_brace(a: Dictionary) -> void:

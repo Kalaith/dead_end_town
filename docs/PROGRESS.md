@@ -517,3 +517,8 @@ Still needing development (second look, most important first):
 
 - Survivors slow their approach to a crowd, step away between swings and seek a gap when flanked. They keep their current orders. Injury recovery remains separate.
 - `check_combat_spacing` compares three and four attackers, checks that the fighter finishes the fight locally, and exercises flanking, facing, fences and spit. Crowd size, range, flanking angle and movement speeds live in `data/street/balance.json`.
+
+## 30 December 2026: the Breaker's recovery window
+
+- After a charge, the Breaker visibly recovers for 2.5 seconds. Melee and pistol hits deal 1.5× damage during that window. A hit of at least 40 damage can extend its brace by 0.4 seconds once per charge; the timer and extension state survive saves.
+- Checked with `check_breaker_charge` and `check_catalog`. The 1920×1080 recovery capture is `verification/breaker_recovery.png`.

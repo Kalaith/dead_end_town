@@ -8,7 +8,24 @@ const Raiding = preload("res://scripts/sim/raiding.gd")
 
 
 static func initial() -> Dictionary:
-	return {"phase": "idle", "left": 0.0, "distance": 0.0, "dx": 0.0, "dy": 1.0, "retry": 0.0}
+	return {"phase": "idle", "left": 0.0, "distance": 0.0, "dx": 0.0, "dy": 1.0, "retry": 0.0, "brace_extended": false}
+
+
+static func recovery_damage_multiplier(z: Dictionary) -> float:
+	return 1.5 if z.get("kind") == "breaker" and z.get("runner", {}).get("phase") == "recover" else 1.0
+
+
+## Apply the ordinary stagger unless this is the Breaker's one qualifying brace extension.
+static func hit(world: RefCounted, z: Dictionary, damage: float) -> void:
+	if not z.has("runner") or not ZombieTypes.charges(world.catalog, z):
+		return
+	var state: Dictionary = z.runner
+	var config: Dictionary = ZombieTypes.kind(world.catalog, z)
+	if z.get("kind") == "breaker" and state.phase == "tell" and damage >= float(config.lunge_brace_hit_threshold) and not bool(state.get("brace_extended", false)):
+		state.left += float(config.lunge_brace_extension)
+		state.brace_extended = true
+		return
+	interrupt(world, z)
 
 
 static func interrupt(world: RefCounted, z: Dictionary) -> void:
@@ -38,7 +55,8 @@ static func step(world: RefCounted, z: Dictionary, target: Dictionary, dt: float
 	state.retry = maxf(0.0, float(state.retry) - dt)
 	if state.phase == "recover":
 		state.left = maxf(0.0, float(state.left) - dt)
-		if float(state.left) <= 0:
+		if float(state.left) <= 0.000001:
+			state.left = 0.0
 			state.phase = "idle"
 		return true
 	if state.phase == "tell":
@@ -90,6 +108,7 @@ static func _begin_tell(z: Dictionary, state: Dictionary, direction: Vector2, du
 	z.facing = direction
 	state.phase = "tell"
 	state.left = duration
+	state.brace_extended = false
 
 
 static func _dash(world: RefCounted, z: Dictionary, dt: float) -> void:
