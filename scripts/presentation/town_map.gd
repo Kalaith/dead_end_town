@@ -1,5 +1,6 @@
 extends VBoxContainer
 const Neighbourhood = preload("res://scripts/sim/neighbourhood.gd")
+const AwayPressure = preload("res://scripts/sim/away_pressure.gd")
 const Preview = preload("res://scripts/presentation/town_map_preview.gd")
 const MapDrawing = preload("res://scripts/presentation/town_map_drawing.gd")
 var selected: String = "home"
@@ -72,12 +73,17 @@ func select_site(id: String) -> void:
 func _update_detail() -> void:
 	var p: Dictionary = world.definition(selected)
 	var state: Dictionary = world.properties[selected]
+	var threatened: Dictionary = AwayPressure.most_vulnerable_property(world)
+	var threatened_id: String = str(threatened.get("id", ""))
+	drawing.set("threatened", threatened_id if threatened_id in world.seen else "")
 	var status: String = "Held" if state.claimed else "Unsecured"
 	if not p.available:
 		status = "Unfinished"
 	elif state.claimed and not Neighbourhood.safe_connected(world, selected):
 		status += " · no protected home route"
 	detail.text = place_name(p) + " · " + status
+	if selected == threatened_id and threatened_id in world.seen:
+		detail.text += "\nA prolonged absence can cost this property. Restore a protected home route to remove this risk."
 	for link: Dictionary in world.catalog.passages + world.catalog.crossings:
 		if selected not in link.requires or link.requires[0] not in world.seen or link.requires[1] not in world.seen:
 			continue

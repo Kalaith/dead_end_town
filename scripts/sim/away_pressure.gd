@@ -37,6 +37,17 @@ static func _barricades(world: RefCounted) -> void:
 
 
 static func _outlying_lot(world: RefCounted) -> void:
+	var lost: Dictionary = most_vulnerable_property(world)
+	if lost.is_empty():
+		return
+	world.properties[lost.id].claimed = false
+	world.properties[lost.id].occupation = 0.0
+	world.rebuild_routes()
+	world.note("While you were away %s fell: nobody could hold it without a protected route home. Reclaim it at its porch." % str(lost.name))
+
+
+## The held lot that absence will take first: farthest from home, without a protected route.
+static func most_vulnerable_property(world: RefCounted) -> Dictionary:
 	var home: Vector2 = Routes.point(world.definition("home").site)
 	var lost: Dictionary = {}
 	var farthest: float = -1.0
@@ -47,9 +58,4 @@ static func _outlying_lot(world: RefCounted) -> void:
 		if distance > farthest:
 			farthest = distance
 			lost = p
-	if lost.is_empty():
-		return
-	world.properties[lost.id].claimed = false
-	world.properties[lost.id].occupation = 0.0
-	world.rebuild_routes()
-	world.note("While you were away %s fell: nobody could hold it without a protected route home. Reclaim it at its porch." % str(lost.name))
+	return lost
