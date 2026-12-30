@@ -277,3 +277,30 @@ static func intercept(world: RefCounted, z: Dictionary, target: Vector2, dt: flo
 		z.facing = z.pos.direction_to(next)
 		z.pos = world.routes.move(z.pos, next, ZombieTypes.stat(world.catalog, z, "speed") * dt)
 	return true
+
+
+## A Breaker charge hits one barricade, then the caller ends that charge even when it breaks.
+static func charge_hit(world: RefCounted, id: String, damage: float) -> bool:
+	if not world.roadworks.has(id):
+		return false
+	var s: Dictionary = world.roadworks[id]
+	if not active(s):
+		return false
+	var d: Dictionary = {}
+	for candidate: Dictionary in world.catalog.barricades:
+		if candidate.id == id:
+			d = candidate
+			break
+	if d.is_empty():
+		return false
+	s.hp = maxf(0.0, float(s.hp) - damage)
+	if float(s.hp) <= 0:
+		Repairs.destroy(world, "road:" + id)
+		WorkOrders.cancel(world, "road:" + id, true)
+		world.roadworks[id] = empty()
+		_release(world, id, true)
+		world.rebuild_routes()
+		world.note("STREET / %s breached. The road is open." % d.name)
+	else:
+		world.note("STREET / %s took 60 damage." % d.name)
+	return true

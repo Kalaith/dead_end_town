@@ -34,6 +34,80 @@ static func _set_health(s: Dictionary, d: Dictionary, value: float) -> void:
 	s["gate_hp" if d.group == "gate" else "hp"] = value
 
 
+## First breakable gate or barricade crossed by a straight charge lane, including collision radius.
+static func obstruction_on_route(world: RefCounted, from: Vector2, to: Vector2) -> Dictionary:
+	var chosen: Dictionary = {}
+	var nearest: float = INF
+	for p: Dictionary in world.catalog.properties:
+		var s: Dictionary = world.properties[p.id]
+		if bool(s.open) or float(s.gate_hp) <= 0:
+			continue
+		var gate: Vector2 = Routes.point(p.gate)
+		var fence_y: float = gate.y if gate.y == float(p.rect[1]) else gate.y - 8.0
+		var rect := Rect2(gate.x - 44.0, fence_y, 88.0, 8.0)
+		chosen = _consider_obstruction(chosen, from, to, "gate:" + str(p.id), p.name, rect, nearest)
+		if not chosen.is_empty():
+			nearest = float(chosen.distance)
+	for p: Dictionary in world.catalog.passages:
+		var s: Dictionary = world.passages[p.id]
+		if not s.done or bool(s.open) or float(s.hp) <= 0:
+			continue
+		chosen = _consider_obstruction(chosen, from, to, "passage:" + str(p.id), p.name, Routes.rectangle(p.gate), nearest)
+		if not chosen.is_empty():
+			nearest = float(chosen.distance)
+	for d: Dictionary in world.catalog.barricades:
+		var s: Dictionary = world.roadworks[d.id]
+		if not (s.phase in ["ready", "dismantling"]) or float(s.hp) <= 0:
+			continue
+		chosen = _consider_obstruction(chosen, from, to, "road:" + str(d.id), d.name, Routes.rectangle(d.rect), nearest)
+		if not chosen.is_empty():
+			nearest = float(chosen.distance)
+	return chosen
+
+
+static func _consider_obstruction(current: Dictionary, from: Vector2, to: Vector2, target: String, label: String, rect: Rect2, nearest: float) -> Dictionary:
+	var hit: Vector2 = _segment_rect_hit(from, to, rect.grow(Routes.RADIUS))
+	if hit == Vector2.INF:
+		return current
+	var distance: float = from.distance_to(hit)
+	if distance >= nearest:
+		return current
+	return {"target": target, "name": label, "point": hit, "distance": distance}
+
+
+static func _segment_rect_hit(from: Vector2, to: Vector2, rect: Rect2) -> Vector2:
+	if rect.has_point(from):
+		return from
+	var corners: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	var hit: Vector2 = Vector2.INF
+	var nearest: float = INF
+	for i: int in range(corners.size()):
+		var point: Variant = Geometry2D.segment_intersects_segment(from, to, corners[i], corners[(i + 1) % corners.size()])
+		if point is Vector2 and from.distance_squared_to(point) < nearest:
+			hit = point
+			nearest = from.distance_squared_to(point)
+	return hit
+
+
+## Applies the fixed Breaker charge hit to property or passage gates and rebuilds their collision.
+static func charge_hit(world: RefCounted, target: String, damage: float) -> bool:
+	var d: Dictionary = describe(world.catalog, target)
+	if d.is_empty() or d.group == "road":
+		return false
+	var s: Dictionary = state(world, d)
+	var hp: float = health(s, d)
+	if hp <= 0:
+		return false
+	_set_health(s, d, maxf(0.0, hp - damage))
+	if health(s, d) <= 0:
+		destroy(world, target)
+		world.rebuild_routes()
+		world.note(d.name + " / Gate breached. Defend and rebuild.")
+	else:
+		world.note("BREAKER / %s took 60 damage." % d.name)
+	return true
+
+
 static func _worker(world: RefCounted, d: Dictionary, executor: String) -> bool:
 	if executor == "you":
 		if float(world.player.hp) <= 0 or not world.working:

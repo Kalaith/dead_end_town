@@ -118,6 +118,7 @@
         "lunge_recovery": 2.5,
         "lunge_cooldown": 10,
         "lunge_damage": 30,
+        "lunge_structure_damage": 60,
         "lunge_knockback": 42,
         "lunge_lock_at_end": true,
         "threat_cost": 8

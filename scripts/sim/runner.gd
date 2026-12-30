@@ -2,6 +2,9 @@ extends RefCounted
 ## A committed, collision-stopped lunge. Numeric intent is directly JSON safe.
 const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
 const Equipment = preload("res://scripts/sim/equipment.gd")
+const Repairs = preload("res://scripts/sim/repairs.gd")
+const Roadworks = preload("res://scripts/sim/roadworks.gd")
+const Raiding = preload("res://scripts/sim/raiding.gd")
 
 
 static func initial() -> Dictionary:
@@ -53,17 +56,40 @@ static func step(world: RefCounted, z: Dictionary, target: Dictionary, dt: float
 	if state.phase == "dash":
 		_dash(world, z, dt)
 		return true
+	if float(state.retry) <= 0 and float(z.cooldown) <= 0:
+		var obstruction: Dictionary = _charge_obstruction(world, z, target, float(config.lunge_range))
+		if not obstruction.is_empty():
+			var direction: Vector2 = z.pos.direction_to(obstruction.point)
+			if direction.is_zero_approx():
+				direction = z.facing
+			_begin_tell(z, state, direction, float(config.lunge_tell))
+			return true
 	if not target.is_empty() and float(state.retry) <= 0 and float(z.cooldown) <= 0 and z.pos.distance_to(target.pos) <= float(config.lunge_range) and world.routes.line_clear(z.pos, target.pos):
 		var direction: Vector2 = z.pos.direction_to(target.pos)
 		if direction.is_zero_approx():
 			direction = z.facing
-		state.dx = direction.x
-		state.dy = direction.y
-		z.facing = direction
-		state.phase = "tell"
-		state.left = float(config.lunge_tell)
+		_begin_tell(z, state, direction, float(config.lunge_tell))
 		return true
 	return false
+
+
+static func _charge_obstruction(world: RefCounted, z: Dictionary, target: Dictionary, range: float) -> Dictionary:
+	var obstruction: Dictionary = {}
+	if not target.is_empty() and target.has("pos"):
+		obstruction = Repairs.obstruction_on_route(world, z.pos, target.pos)
+	if (obstruction.is_empty() or float(obstruction.distance) > range) and bool(z.get("raid", false)):
+		obstruction = Raiding.charge_obstruction(world, z)
+	if not obstruction.is_empty() and float(obstruction.distance) <= range:
+		return obstruction
+	return {}
+
+
+static func _begin_tell(z: Dictionary, state: Dictionary, direction: Vector2, duration: float) -> void:
+	state.dx = direction.x
+	state.dy = direction.y
+	z.facing = direction
+	state.phase = "tell"
+	state.left = duration
 
 
 static func _dash(world: RefCounted, z: Dictionary, dt: float) -> void:
@@ -76,6 +102,14 @@ static func _dash(world: RefCounted, z: Dictionary, dt: float) -> void:
 		var stride: float = minf(4.0, travel)
 		var next: Vector2 = z.pos + direction * stride
 		if not world.routes.walkable(next) or not world.routes.line_clear(z.pos, next):
+			var obstruction: Dictionary = Repairs.obstruction_on_route(world, z.pos, next)
+			if not obstruction.is_empty():
+				var target: String = str(obstruction.target)
+				var damage: float = float(config.get("lunge_structure_damage", 60.0))
+				if target.begins_with("road:"):
+					Roadworks.charge_hit(world, target.trim_prefix("road:"), damage)
+				else:
+					Repairs.charge_hit(world, target, damage)
 			_recover(world, z)
 			return
 		for other: Dictionary in world.zombies:

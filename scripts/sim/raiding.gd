@@ -3,6 +3,7 @@ extends RefCounted
 const Routes = preload("res://scripts/sim/routes.gd")
 const Plan = preload("res://scripts/sim/migration_plan.gd")
 const Wandering = preload("res://scripts/sim/wandering.gd")
+const Repairs = preload("res://scripts/sim/repairs.gd")
 const EXIT_RANGE: float = 30.0
 const ARRIVE_RADIUS: float = 120.0
 const SETTLE_RADIUS: float = 130.0
@@ -27,6 +28,13 @@ static func step(world: RefCounted, z: Dictionary, dt: float) -> void:
 		z.hp = -1.0
 		return
 	_head_to(world, z, exit, dt)
+
+
+## A Breaker raid can commit to a defence along its existing property or exit route without seeing a person.
+static func charge_obstruction(world: RefCounted, z: Dictionary) -> Dictionary:
+	var need: Dictionary = _nearest_need(world, z)
+	var destination: Vector2 = Routes.point(need.site) if not need.is_empty() else _exit(world, z)
+	return Repairs.obstruction_on_route(world, z.pos, destination)
 
 
 ## A new arrival follows its entrance's approach road before it hunts anything. Hunting by straight-line distance
