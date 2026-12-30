@@ -480,9 +480,4 @@ static func _survivor_speed(world: RefCounted, a: Dictionary) -> float:
 
 
 static func incoming_damage(world: RefCounted, target: Dictionary, source: Vector2, attacker: Dictionary = {}) -> float:
-	var damage: float = ZombieTypes.stat(world.catalog, attacker, "damage")
-	if Equipment.protected(world, target):
-		damage *= float(world.balance.armour_damage_multiplier)
-	if Equipment.shielded(world, target) and target.facing.dot(target.pos.direction_to(source)) > 0.2:
-		damage *= float(world.balance.shield_damage_multiplier)
-	return damage
+	return Equipment.incoming_damage(world, target, source, ZombieTypes.stat(world.catalog, attacker, "damage"))

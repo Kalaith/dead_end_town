@@ -188,11 +188,7 @@ static func _slam_contacts(world: RefCounted, z: Dictionary, config: Dictionary,
 		if z.pos.distance_to(person.pos) > radius or not world.routes.line_clear(z.pos, person.pos):
 			continue
 		hit_ids.append(str(person.id))
-		var damage: float = float(config.slam_damage)
-		if Equipment.protected(world, person):
-			damage *= float(world.balance.armour_damage_multiplier)
-		if Equipment.shielded(world, person) and person.facing.dot(person.pos.direction_to(z.pos)) > 0.2:
-			damage *= float(world.balance.shield_damage_multiplier)
+		var damage: float = Equipment.incoming_damage(world, person, z.pos, float(config.slam_damage))
 		person.hp = maxf(0.0, float(person.hp) - damage)
 		person.flash = 0.18
 	state.slam_hits = hit_ids
@@ -308,11 +304,7 @@ static func _sweep_contacts(world: RefCounted, z: Dictionary, config: Dictionary
 		if distance <= 0.001 or distance > reach or direction.dot(offset / distance) < cone_dot or not world.routes.line_clear(z.pos, person.pos):
 			continue
 		hit_ids.append(str(person.id))
-		var damage: float = float(config.sweep_damage)
-		if Equipment.protected(world, person):
-			damage *= float(world.balance.armour_damage_multiplier)
-		if Equipment.shielded(world, person) and person.facing.dot(person.pos.direction_to(z.pos)) > 0.2:
-			damage *= float(world.balance.shield_damage_multiplier)
+		var damage: float = Equipment.incoming_damage(world, person, z.pos, float(config.sweep_damage))
 		person.hp = maxf(0.0, float(person.hp) - damage)
 		person.flash = 0.18
 	state.sweep_hits = hit_ids

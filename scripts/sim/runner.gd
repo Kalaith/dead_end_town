@@ -137,11 +137,7 @@ static func _dash(world: RefCounted, z: Dictionary, dt: float) -> void:
 				return
 		for person: Dictionary in [world.player] + world.survivors:
 			if float(person.hp) > 0 and next.distance_to(person.pos) < 29 and world.routes.line_clear(z.pos, person.pos):
-				var damage: float = float(config.get("lunge_damage", config.damage))
-				if Equipment.protected(world, person):
-					damage *= float(world.balance.armour_damage_multiplier)
-				if Equipment.shielded(world, person) and person.facing.dot(person.pos.direction_to(z.pos)) > 0.2:
-					damage *= float(world.balance.shield_damage_multiplier)
+				var damage: float = Equipment.incoming_damage(world, person, z.pos, float(config.get("lunge_damage", config.damage)))
 				person.hp = maxf(0.0, float(person.hp) - damage)
 				person.flash = 0.18
 				_displace_person(world, z, person, direction, float(config.get("lunge_knockback", 0.0)))

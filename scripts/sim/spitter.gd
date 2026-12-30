@@ -143,11 +143,7 @@ static func _fly(world: RefCounted, s: Dictionary, config: Dictionary, dt: float
 
 static func _splash(world: RefCounted, at: Vector2, config: Dictionary, victim: Variant) -> void:
 	if victim != null:
-		var damage: float = float(config.spit_damage)
-		if Equipment.protected(world, victim):
-			damage *= float(world.balance.armour_damage_multiplier)
-		if Equipment.shielded(world, victim) and victim.facing.dot(victim.pos.direction_to(at)) > 0.2:
-			damage *= float(world.balance.shield_damage_multiplier)
+		var damage: float = Equipment.incoming_damage(world, victim, at, float(config.spit_damage))
 		victim.hp = maxf(0.0, float(victim.hp) - damage)
 		victim.flash = 0.18
 	world.spits.append({"t": "pool", "x": at.x, "y": at.y, "age": 0.0, "tick": 1.0})

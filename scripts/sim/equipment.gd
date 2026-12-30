@@ -1,6 +1,8 @@
 extends RefCounted
 const Routes = preload("res://scripts/sim/routes.gd")
 const Facility = preload("res://scripts/sim/facility.gd")
+const SHIELD_HALF_ANGLE_DEGREES: float = 60.0
+const SHIELD_BOUNDARY_EPSILON: float = 0.000001
 
 
 static func initial() -> Dictionary:
@@ -49,6 +51,19 @@ static func protected(world: RefCounted, a: Dictionary) -> bool:
 
 static func shielded(world: RefCounted, a: Dictionary) -> bool:
 	return world.equipment.shield == a.id
+
+
+## Applies body armour and a frontal shield once to an incoming direct attack.
+static func incoming_damage(world: RefCounted, a: Dictionary, source: Vector2, damage: float) -> float:
+	var result: float = damage
+	if protected(world, a):
+		result *= float(world.balance.armour_damage_multiplier)
+	if shielded(world, a):
+		var toward_source: Vector2 = a.pos.direction_to(source)
+		var minimum_dot: float = cos(deg_to_rad(SHIELD_HALF_ANGLE_DEGREES)) - SHIELD_BOUNDARY_EPSILON
+		if not toward_source.is_zero_approx() and a.facing.normalized().dot(toward_source) >= minimum_dot:
+			result *= float(world.balance.shield_damage_multiplier)
+	return result
 
 
 static func speed(world: RefCounted, a: Dictionary) -> float:
