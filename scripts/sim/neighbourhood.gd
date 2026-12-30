@@ -38,13 +38,39 @@ static func clear(world: RefCounted, rect: Rect2) -> bool:
 
 
 static func safe_work(world: RefCounted, d: Dictionary) -> bool:
-	return owned(world, d) and clear(world, Routes.rectangle(d.area).grow(float(world.balance.passage_danger_range)))
+	return construction_blocker(world, d).is_empty()
+
+
+## Explains why a passage cannot be approved or worked on yet.
+static func construction_blocker(world: RefCounted, d: Dictionary) -> String:
+	var unsecured: Array[String] = []
+	for id: String in d.requires:
+		if not world.properties[id].claimed:
+			unsecured.append(_endpoint_name(world, id))
+	if unsecured.size() == 1:
+		return "Secure %s before building the passage." % unsecured[0]
+	if unsecured.size() > 1:
+		return "Secure both yards before building the passage: %s." % " and ".join(unsecured)
+	if not clear(world, Routes.rectangle(d.area)):
+		return "Clear the passage before building."
+	if not clear(world, Routes.rectangle(d.area).grow(float(world.balance.passage_danger_range))):
+		return "Clear nearby threats before building the passage."
+	return ""
+
+
+static func _endpoint_name(world: RefCounted, id: String) -> String:
+	var name: String = str(world.definition(id).get("name", id))
+	if "/" in name:
+		name = name.get_slice("/", 1).strip_edges()
+	return name.capitalize()
 
 
 static func context(world: RefCounted, d: Dictionary) -> String:
-	if not owned(world, d):
-		return "Secure both yards"
 	var s: Dictionary = world.passages[d.id]
+	if not s.done:
+		var blocker: String = construction_blocker(world, d)
+		if not blocker.is_empty():
+			return blocker + ("   E Cancel" if s.started else "")
 	if not s.started:
 		return WorkOrders.cost_prompt(world, "Passage", d.requires, int(world.balance.passage_cost))
 	if not s.done:
@@ -62,16 +88,21 @@ static func interact(world: RefCounted, d: Dictionary) -> void:
 	if not s.done and s.started:
 		cancel(world, "passage:" + str(d.id))
 		return
-	if not safe_work(world, d):
-		world.note("Secure both yards and clear the passage before working its gate.")
-		return
 	if not s.started:
+		var blocker: String = construction_blocker(world, d)
+		if not blocker.is_empty():
+			world.note(blocker)
+			return
 		if not WorkOrders.approve(world, "passage:" + str(d.id), d.id, recipe(world.catalog), world.player.pos):
 			world.note("Not enough materials for a fenced passage.")
 			return
 		s.started = true
 		world.note("Passage approved. R builds it; F assigns a worker. Yard fences stay until completion.")
-	elif float(s.hp) > 0:
+		return
+	if not safe_work(world, d):
+		world.note("Secure both yards and clear the passage before working its gate.")
+		return
+	if float(s.hp) > 0:
 		if s.open:
 			for a: Dictionary in [world.player] + world.survivors + world.zombies:
 				if (not a.has("raid") or float(a.hp) > 0) and Routes.rectangle(d.gate).grow(Routes.RADIUS).has_point(a.pos):
@@ -138,8 +169,9 @@ static func step(world: RefCounted, dt: float) -> void:
 		if not s.started:
 			continue
 		if not safe_work(world, d):
-			WorkOrders.block(world, socket, "Reclaim site" if not owned(world, d) else "Clear nearby threats")
-			Repairs.block(world, "passage:" + str(d.id), "Reclaim site" if not owned(world, d) else "Clear nearby threats")
+			var blocker: String = construction_blocker(world, d)
+			WorkOrders.block(world, socket, blocker)
+			Repairs.block(world, "passage:" + str(d.id), blocker)
 			continue
 		var executor: String = "you" if world.working and nearby(world).get("id") == d.id and float(world.player.hp) > 0 else ""
 		for a: Dictionary in world.survivors:

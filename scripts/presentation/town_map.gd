@@ -82,8 +82,7 @@ func _update_detail() -> void:
 		if selected not in link.requires or link.requires[0] not in world.seen or link.requires[1] not in world.seen:
 			continue
 		var other: String = link.requires[1] if link.requires[0] == selected else link.requires[0]
-		var reason: String = Neighbourhood.link_reason(world, link)
-		detail.text += "\n" + place_name(world.definition(other)) + " · " + ("usable" if reason.is_empty() else reason)
+		detail.text += "\n" + place_name(world.definition(other)) + " · " + link_status(world, link)
 	drawing.world = world
 	drawing.selected = selected
 	drawing.queue_redraw()
@@ -107,3 +106,14 @@ func locate(value: RefCounted, point: Vector2) -> void:
 
 static func place_name(p: Dictionary) -> String:
 	return str(p.name).get_slice("/", 1).strip_edges().capitalize() if "/" in str(p.name) else str(p.name)
+
+
+## Route usability and passage construction safety are separate map facts.
+static func link_status(world: RefCounted, link: Dictionary) -> String:
+	var reason: String = Neighbourhood.link_reason(world, link)
+	var route: String = "usable" if reason.is_empty() else reason
+	if not link.has("rails") or world.passages[link.id].done:
+		return route
+	var blocker: String = Neighbourhood.construction_blocker(world, link)
+	var construction: String = blocker if not blocker.is_empty() else "ready to build"
+	return "route: %s · construction: %s" % [route, construction]
