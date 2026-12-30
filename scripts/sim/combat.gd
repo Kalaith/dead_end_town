@@ -82,11 +82,15 @@ static func step(world: RefCounted, dt: float) -> void:
 
 static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 	var previous: String = a.activity
-	# Anyone standing in spit, or where a glob is about to land, steps clear before doing anything else.
-	var clear_spot: Vector2 = Spitter.escape(world, a.pos)
-	if clear_spot.is_finite():
-		a.activity = "Dodging spit"
-		_walk(world, a, clear_spot, dt, _survivor_speed(world, a))
+	# Visible Runner and boss lanes join spit hazards in the same local, duty-preserving footwork.
+	var dodge: Dictionary = Spacing.dodge(world, a.pos)
+	if bool(dodge.active):
+		var clear_spot: Vector2 = dodge.spot
+		if clear_spot.is_finite() and not clear_spot.is_equal_approx(a.pos):
+			a.activity = "Dodging charge" if bool(dodge.charge) else "Dodging spit"
+			_walk(world, a, clear_spot, dt, _survivor_speed(world, a))
+		else:
+			a.activity = "Charge escape blocked" if bool(dodge.charge) else "Spit escape blocked"
 		return
 	if a.duty.get("recovering", false):
 		_retreat(world, a, dt)
