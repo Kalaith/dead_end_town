@@ -224,6 +224,28 @@ static func slam_dodge(world: RefCounted, pos: Vector2) -> Dictionary:
 	return {"active": true, "spot": chosen}
 
 
+## A survivor in the Warden's visible, committed sweep arc must clear it before impact.
+static func sweep_threat(world: RefCounted, pos: Vector2) -> Dictionary:
+	var z: Dictionary = find(world)
+	if z.is_empty() or z.get("kind") != "warden" or not z.has("runner") or z.runner.phase != "sweep_tell":
+		return {"active": false}
+	var config: Dictionary = ZombieTypes.kind(world.catalog, z)
+	var direction := Vector2(float(z.runner.dx), float(z.runner.dy)).normalized()
+	var offset: Vector2 = pos - z.pos
+	var distance: float = offset.length()
+	var cone_dot: float = cos(deg_to_rad(float(config.sweep_half_angle_degrees)))
+	if direction.is_zero_approx() or distance <= 0.001 or distance > float(config.sweep_range) or direction.dot(offset / distance) < cone_dot or not world.routes.line_clear(z.pos, pos):
+		return {"active": false}
+	return {
+		"active": true,
+		"origin": z.pos,
+		"direction": direction,
+		"range": float(config.sweep_range),
+		"cone_dot": cone_dot,
+		"left": float(z.runner.left),
+	}
+
+
 static func second_phase(world: RefCounted, z: Dictionary) -> bool:
 	if z.get("kind") != "warden":
 		return false

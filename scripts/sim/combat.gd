@@ -83,6 +83,15 @@ static func step(world: RefCounted, dt: float) -> void:
 
 static func _survivor(world: RefCounted, a: Dictionary, dt: float) -> void:
 	var previous: String = a.activity
+	var sweep: Dictionary = Boss.sweep_threat(world, a.pos)
+	if bool(sweep.get("active", false)):
+		var sweep_spot: Vector2 = Spacing.sweep_escape(world, a.pos, sweep, _survivor_speed(world, a))
+		if sweep_spot.is_finite() and not sweep_spot.is_equal_approx(a.pos):
+			a.activity = "Dodging Warden sweep"
+			_walk(world, a, sweep_spot, dt, _survivor_speed(world, a))
+		else:
+			a.activity = "Warden sweep escape blocked"
+		return
 	var slam_dodge: Dictionary = Boss.slam_dodge(world, a.pos)
 	if bool(slam_dodge.active):
 		var slam_spot: Vector2 = slam_dodge.spot

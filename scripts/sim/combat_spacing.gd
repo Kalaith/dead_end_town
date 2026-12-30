@@ -109,6 +109,52 @@ static func dodge(world: RefCounted, pos: Vector2) -> Dictionary:
 	return {"active": true, "charge": not active_lane.is_empty(), "spot": pos}
 
 
+## Find the nearest reachable point outside a committed sweep before its tell expires.
+## The whole step stays clear of walls, active spit and close attackers.
+static func sweep_escape(world: RefCounted, pos: Vector2, threat: Dictionary, speed: float) -> Vector2:
+	var origin: Vector2 = threat.origin
+	var facing: Vector2 = threat.direction
+	var reach: float = float(threat.range)
+	var cone_dot: float = float(threat.cone_dot)
+	var max_distance: float = maxf(0.0, speed * float(threat.left))
+	if max_distance <= 0.0:
+		return pos
+	var hazards: Array[Vector2] = Spitter.threats(world)
+	var hazard_radius: float = float(world.catalog.zombies.types.spitter.pool_radius) + 14.0
+	var path_hazards: Array[Vector2] = []
+	for centre: Vector2 in hazards:
+		if pos.distance_to(centre) >= hazard_radius:
+			path_hazards.append(centre)
+	var nearby: Array[Dictionary] = _nearby_threats(world, pos)
+	var lanes: Array[Dictionary] = _charge_lanes(world)
+	var best: Vector2 = pos
+	var best_score: float = -INF
+	for index: int in range(32):
+		var direction: Vector2 = Vector2.from_angle(TAU * float(index) / 32.0)
+		var distance: float = 12.0
+		while distance <= max_distance + 0.001:
+			var end: Vector2 = pos + direction * distance
+			if not _inside_sweep(end, origin, facing, reach, cone_dot):
+				if world.routes.travel_clear(pos, end) and _dodge_destination_safe(end, hazards, hazard_radius, lanes):
+					var clearance: float = _clearance(pos, end, nearby, path_hazards, hazard_radius)
+					if clearance != -INF:
+						if not is_finite(clearance):
+							clearance = 0.0
+						var score: float = -distance + minf(clearance, 120.0) * 0.2
+						if score > best_score:
+							best_score = score
+							best = end
+						break
+			distance += 12.0
+	return best
+
+
+static func _inside_sweep(pos: Vector2, origin: Vector2, facing: Vector2, reach: float, cone_dot: float) -> bool:
+	var offset: Vector2 = pos - origin
+	var distance: float = offset.length()
+	return distance > 0.001 and distance <= reach and facing.dot(offset / distance) >= cone_dot
+
+
 static func _charge_lanes(world: RefCounted) -> Array[Dictionary]:
 	var lanes: Array[Dictionary] = []
 	for z: Dictionary in world.zombies:
