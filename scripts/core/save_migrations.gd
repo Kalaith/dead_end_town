@@ -102,6 +102,7 @@ func _steps() -> Dictionary:
 		43: _upgrade_caches,
 		44: _upgrade_van_board,
 		45: _upgrade_emergency_bell,
+		46: _upgrade_armoured_resident,
 	}
 
 
@@ -568,5 +569,21 @@ func _upgrade_van_board(data: Dictionary) -> Dictionary:
 ## Emergency bell cooldown starts ready in saves created before the roundabout bell.
 func _upgrade_emergency_bell(data: Dictionary) -> Dictionary:
 	data.emergency_bell = EmergencyBell.initial()
+	data.schema_version = 46
+	return data
+
+
+## Existing office saves gain the authored teaching resident once, without restoring cleared residents.
+func _upgrade_armoured_resident(data: Dictionary) -> Dictionary:
+	if not data.get("zombies") is Array:
+		return {}
+	var ids: Dictionary = {}
+	for z: Variant in data.zombies:
+		if not z is Dictionary or not z.get("id") is String:
+			return {}
+		ids[z.id] = true
+	for authored: Dictionary in fresh.zombies:
+		if authored.get("kind") == "armoured" and not bool(authored.get("raid", true)) and not ids.has(authored.id):
+			data.zombies.append(authored.duplicate(true))
 	data.schema_version = save.SCHEMA
 	return data

@@ -355,9 +355,9 @@ func _actor(a: Dictionary, zombie: bool) -> void:
 	if zombie and ZombieTypes.kind(world.catalog, a).get("boss", false):
 		_baboon(a)
 		return
-	var heavy: bool = a.get("kind") in ["brute", "breaker"]
+	var heavy: bool = a.get("kind") in ["brute", "breaker", "armoured"]
 	_ellipse(pos + Vector2(1, 4), Vector2(21, 9) if heavy else Vector2(15, 7), Color(0, 0, 0, 0.3))
-	var body: Color = (Color("8a5a4a") if a.get("kind") == "brute" else Color("6f6a76") if a.get("kind") == "breaker" else Color("788357")) if zombie else (Color("dfad62") if a.id == "you" else (Color("7daeb9") if a.id == "mara" else (Color("91b69e") if a.id == "ellis" else Color("9dc1ce") if a.id == "june" else Color("e0903a") if a.id == "theo" else Color("8f6bc0") if a.id == "nia" else Color("4a6fb5") if a.id == "rowan" else Color("b7a0c8"))))
+	var body: Color = (Color("8a5a4a") if a.get("kind") == "brute" else Color("6f6a76") if a.get("kind") == "breaker" else Color("505b61") if a.get("kind") == "armoured" else Color("788357")) if zombie else (Color("dfad62") if a.id == "you" else (Color("7daeb9") if a.id == "mara" else (Color("91b69e") if a.id == "ellis" else Color("9dc1ce") if a.id == "june" else Color("e0903a") if a.id == "theo" else Color("8f6bc0") if a.id == "nia" else Color("4a6fb5") if a.id == "rowan" else Color("b7a0c8"))))
 	if float(a.flash) > 0 and not Access.reduce_motion:
 		body = Color("fff0d5")
 	draw_line(pos + Vector2(-5, -3), pos + Vector2(-6, 3), INK, 5)
@@ -365,6 +365,9 @@ func _actor(a: Dictionary, zombie: bool) -> void:
 	draw_rect(Rect2(pos + Vector2(-10, -22), Vector2(20, 20)), body)
 	draw_rect(Rect2(pos + Vector2(-10, -10), Vector2(20, 4)), body.darkened(0.3))
 	_head(pos + Vector2(0, -29), direction, zombie)
+	if zombie and a.get("kind") == "armoured":
+		_armoured_plate(pos, direction)
+		_text(pos + Vector2(-39, -49), "ARMOURED", 13, CREAM)
 	if zombie and a.get("kind") == "screecher":
 		draw_line(pos + Vector2(-10, -23), pos + Vector2(10, -23), RUST, 5)
 		draw_line(pos + Vector2(7, -23), pos + Vector2(13, -8), RUST, 5)
@@ -419,6 +422,28 @@ func _actor(a: Dictionary, zombie: bool) -> void:
 		draw_arc(pos, float(stats.reach), direction.angle() - half_angle, direction.angle() + half_angle, 24, CREAM, 3)
 	if float(a.hp) < (ZombieTypes.full_health(world.catalog, a) if zombie else 100.0):
 		_meter(pos + Vector2(-15, 10), 30, float(a.hp) / (ZombieTypes.full_health(world.catalog, a) if zombie else 100.0), RUST)
+
+
+## A broad steel chest plate follows the zombie's facing, making its protected side readable.
+func _armoured_plate(pos: Vector2, facing: Vector2) -> void:
+	var direction: Vector2 = facing.normalized()
+	if direction.is_zero_approx():
+		direction = Vector2.DOWN
+	var side: Vector2 = direction.orthogonal()
+	var center: Vector2 = pos + Vector2(0, -12)
+	var plate := PackedVector2Array([
+		center + direction * 11.0 + side * 8.0,
+		center + direction * 11.0 - side * 8.0,
+		center - direction * 3.0 - side * 10.0,
+		center - direction * 7.0 - side * 7.0,
+		center - direction * 7.0 + side * 7.0,
+		center - direction * 3.0 + side * 10.0,
+	])
+	draw_colored_polygon(plate, Color("8da1a4"))
+	for i: int in range(plate.size()):
+		draw_line(plate[i], plate[(i + 1) % plate.size()], Color("303b40"), 3)
+	draw_line(center + direction * 8.0, center - direction * 5.0, Color("586c72"), 3)
+	draw_line(center + direction * 9.0 + side * 5.0, center + direction * 9.0 - side * 5.0, CREAM, 2)
 
 
 ## The way out: a wreck-and-barrier roadblock while the boss lives, an open gap with an arrow once it is down.

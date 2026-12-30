@@ -51,6 +51,7 @@ static func strike(world: RefCounted, attacker: Dictionary, direction: Vector2) 
 	for i: int in range(mini(candidates.size(), int(weapon.targets))):
 		var target: Dictionary = candidates[i]
 		var damage: float = float(weapon.damage) * Runner.recovery_damage_multiplier(target)
+		damage = ZombieTypes.received_damage(world.catalog, target, attacker.pos, damage, Equipment.weapon(world, attacker))
 		target.hp = maxf(0, float(target.hp) - damage)
 		target.flash = 0.18
 		Runner.hit(world, target, damage)

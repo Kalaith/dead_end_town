@@ -36,7 +36,7 @@ const JsonSave = preload("res://addons/hatchery/storage/json_save.gd")
 const Roster = preload("res://scripts/sim/roster.gd")
 const World = preload("res://scripts/sim/world.gd")
 const Workshop = preload("res://scripts/sim/workshop.gd")
-const SCHEMA: int = 46
+const SCHEMA: int = 47
 ## Saved world fields that are collections and are copied, not shared.
 const COPIED_KEYS: Array[String] = ["noise", "emergency_bell", "memories", "growing", "greenhouse", "field_care", "rescue_jobs", "medicine_production", "recovery_salvage", "carry", "home_rest", "clinic", "seen", "production", "orders", "workshop", "roadworks", "pressure", "passages", "equipment", "provisions", "timber", "firearms", "unlocks", "vehicle", "caches_taken"]
 const VECTOR_KEYS: Array[String] = ["pos", "anchor", "facing"]

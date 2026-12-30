@@ -537,3 +537,9 @@ Still needing development (second look, most important first):
 
 - Posting a road guard now skips casualties, active rescue and field treatment, seated passengers, Ellis and survivors on active work orders. If nobody is available, the player gets a clear refusal and those assignments stay intact.
 - `check_road_guard` covers a successful post around protected assignments and refusal with every survivor unavailable. `parse_all.gd` loads 179 scripts.
+
+## 31 December 2026: the Security Office Armoured encounter
+
+- Added the catalogue Armoured as one permanent Security Office resident: 130 health, 40 speed, 12 contact damage and 1.4 seconds of recovery. Its 120-degree front plate halves melee and pistol hits, the crowbar bypasses it, and its facing turns gradually while pursuing.
+- `check_armoured` covers the front, side and rear damage windows, crowbar and pistol, contact recovery, old-save addition, save/load, and a trip away and back after defeat. `check_catalog` passes and `parse_all.gd` loads 183 scripts.
+- The focused 1920×1080 Security Office capture was inspected at `docs/verification/office_armoured.png`.

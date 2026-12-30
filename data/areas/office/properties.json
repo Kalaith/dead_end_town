@@ -300,7 +300,15 @@
         "records"
       ],
       "reward": "Bullet crafting",
-      "reinforcements": [],
+      "reinforcements": [
+        [
+          1452,
+          824
+        ]
+      ],
+      "resident_kinds": [
+        "armoured"
+      ],
       "hidden_zombies": 0,
       "zombies": [
         [

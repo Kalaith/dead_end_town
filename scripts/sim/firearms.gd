@@ -10,6 +10,7 @@ const WorkRecipes = preload("res://scripts/sim/work_recipes.gd")
 const Production = preload("res://scripts/sim/production.gd")
 const WorkOrders = preload("res://scripts/sim/work_orders.gd")
 const Routes = preload("res://scripts/sim/routes.gd")
+const ZombieTypes = preload("res://scripts/sim/zombie_types.gd")
 
 
 static func initial() -> Dictionary:
@@ -60,6 +61,7 @@ static func shoot(world: RefCounted) -> bool:
 			nearest = along
 	if not target.is_empty():
 		var damage: float = float(rules.damage) * Runner.recovery_damage_multiplier(target)
+		damage = ZombieTypes.received_damage(world.catalog, target, origin, damage, "pistol")
 		target.hp = maxf(0.0, float(target.hp) - damage)
 		target.flash = 0.18
 		Runner.hit(world, target, damage)

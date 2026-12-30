@@ -220,3 +220,11 @@ static func _zombie_types(data: Dictionary, errors: Array[String]) -> void:
 		rules.text(type_data, "name")
 		for key: String in ["health", "speed", "damage", "cooldown", "breach"]:
 			rules.number_between(type_data, key, 0.001, 10000.0)
+		if id == "armoured":
+			rules.number_between(type_data, "plate_arc_degrees", 1.0, 180.0)
+			rules.number_between(type_data, "plate_damage_multiplier", 0.01, 1.0)
+			rules.number_between(type_data, "turn_speed", 1.0, 360.0)
+			if rules.list(type_data, "plate_bypass_weapons", false):
+				for weapon: Variant in type_data.plate_bypass_weapons:
+					if not weapon is String or str(weapon).is_empty():
+						errors.append("Armoured plate bypass entries must name a weapon.")

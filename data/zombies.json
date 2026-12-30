@@ -69,6 +69,19 @@
         "lunge_cooldown": 4,
         "threat_cost": 2
       },
+      "armoured": {
+        "name": "Armoured",
+        "health": 130,
+        "speed": 40,
+        "damage": 12,
+        "cooldown": 1.4,
+        "breach": 1.5,
+        "plate_arc_degrees": 120,
+        "plate_damage_multiplier": 0.5,
+        "plate_bypass_weapons": ["crowbar"],
+        "turn_speed": 120,
+        "threat_cost": 3
+      },
       "baboon": {
         "name": "Undead baboon",
         "health": 1500,

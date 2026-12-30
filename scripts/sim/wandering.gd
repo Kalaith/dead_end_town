@@ -17,7 +17,7 @@ static func step(world: RefCounted, z: Dictionary, dt: float) -> void:
 
 static func advance(world: RefCounted, z: Dictionary, target: Vector2, dt: float) -> void:
 	var direction: Vector2 = z.pos.direction_to(target)
-	z.facing = direction
+	z.facing = ZombieTypes.facing_toward(world.catalog, z, direction, dt)
 	var travel: float = ZombieTypes.stat(world.catalog, z, "speed") * dt
 	var intended: Vector2 = z.pos + direction * travel
 	var next: Vector2 = world.routes.move(z.pos, intended, travel)
