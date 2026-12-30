@@ -103,6 +103,7 @@ func _steps() -> Dictionary:
 		44: _upgrade_van_board,
 		45: _upgrade_emergency_bell,
 		46: _upgrade_armoured_resident,
+		47: _upgrade_riot_vest,
 	}
 
 
@@ -585,5 +586,30 @@ func _upgrade_armoured_resident(data: Dictionary) -> Dictionary:
 	for authored: Dictionary in fresh.zombies:
 		if authored.get("kind") == "armoured" and not bool(authored.get("raid", true)) and not ids.has(authored.id):
 			data.zombies.append(authored.duplicate(true))
+	data.schema_version = 47
+	return data
+
+
+## Adds the one new equipment instance and catches up offices already searched in current or frozen areas.
+func _upgrade_riot_vest(data: Dictionary) -> Dictionary:
+	if not data.get("equipment") is Dictionary or not data.get("unlocks") is Array:
+		return {}
+	if not data.equipment.has("station_riot"):
+		data.equipment.station_riot = ""
+	if _office_was_searched(data):
+		if "station_riot" not in data.unlocks:
+			data.unlocks.append("station_riot")
+	var frozen: Variant = data.get("frozen", {})
+	if frozen is Dictionary:
+		for record: Variant in frozen.values():
+			if record is Dictionary and _office_was_searched(record) and "station_riot" not in data.unlocks:
+				data.unlocks.append("station_riot")
 	data.schema_version = save.SCHEMA
 	return data
+
+
+func _office_was_searched(data: Dictionary) -> bool:
+	if data.get("area") != "office" or not data.get("properties") is Dictionary:
+		return false
+	var security: Variant = data.properties.get("security")
+	return security is Dictionary and security.get("looted") == true

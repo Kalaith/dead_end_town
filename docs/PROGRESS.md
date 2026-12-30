@@ -543,3 +543,9 @@ Still needing development (second look, most important first):
 - Added the catalogue Armoured as one permanent Security Office resident: 130 health, 40 speed, 12 contact damage and 1.4 seconds of recovery. Its 120-degree front plate halves melee and pistol hits, and the crowbar bypasses it. Pursuit turns up to 120 degrees per second; a committed 0.8-second contact wind-up turns up to 60 degrees per second and shows a bright strike arc. The strike only checks its original target at resolution, so leaving contact range or losing line of sight makes it miss.
 - `check_armoured` covers the pursuit and wind-up turn limits, frontal damage, a successful rear flank, misses without retargeting, exact mid-wind-up save/load and one damage event, old-save addition, and a trip away and back after defeat. `check_catalog` validates the attack data; `parse_all.gd` loads the changed scripts.
 - The focused 1920×1080 Security Office wind-up capture was inspected at `docs/verification/office_armoured.png`.
+
+## 31 December 2026: the Security Office riot vest
+
+- Searching the Security Office now recovers one Riot vest. It shares the iron body slot, multiplies incoming damage by 0.65 and movement speed by 0.9, and stays hidden until discovery. The restored, safely connected workshop remains the only place to fit or return it.
+- Save schema 48 preserves the unique owner through save/load and area travel, and catches up old active or frozen office saves whose Security Office was already searched. Reclaiming a searched office does not grant another vest.
+- `check_riot_vest`, `check_save`, `check_armoured` and `check_catalog` pass. The single focused 1920×1080 Loadouts capture was inspected at `docs/verification/riot_vest_loadouts.png`.

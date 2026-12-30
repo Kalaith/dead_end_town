@@ -300,6 +300,12 @@
         "records"
       ],
       "reward": "Bullet crafting",
+      "search": {
+        "materials": 0,
+        "medicine": 0,
+        "survivor": "",
+        "line": "A riot vest recovered from the Security Office."
+      },
       "reinforcements": [
         [
           1452,

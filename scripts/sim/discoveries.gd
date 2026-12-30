@@ -19,6 +19,8 @@ static func search(world: RefCounted, id: String) -> bool:
 	world.materials += int(p.search.materials)
 	world.food += int(p.food_cache)
 	world.medicine += int(p.search.medicine)
+	if id == "security" and "station_riot" not in world.unlocks:
+		world.unlocks.append("station_riot")
 	if not str(p.search.survivor).is_empty():
 		Roster.recruit(world, p.search.survivor)
 	world.note(p.search.line)

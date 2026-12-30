@@ -389,7 +389,7 @@ func _actor(a: Dictionary, zombie: bool) -> void:
 		draw_rect(Rect2(pos + Vector2(-9, -40), Vector2(18, 9)), Color("698e50"))
 		draw_line(pos + Vector2(-14, -31), pos + Vector2(14, -31), Color("9dceb3"), 3)
 	if not zombie and Equipment.protected(world, a):
-		_armour(pos, a.facing)
+		_armour(pos, a.facing, Equipment.body(world, a))
 	if not zombie and Equipment.shielded(world, a):
 		_shield(pos, a.facing)
 	if not zombie and world.equipment.field_bag == a.id:
@@ -739,7 +739,12 @@ func _workshop(site: Vector2) -> void:
 		_meter(site + Vector2(-60, 36), 120, float(state.armour_progress) / float(world.balance.armour_seconds), TEAL)
 
 
-func _armour(pos: Vector2, facing: Vector2) -> void:
+func _armour(pos: Vector2, facing: Vector2, item: String) -> void:
+	if item == "station_riot":
+		draw_rect(Rect2(pos + Vector2(-11, -22), Vector2(22, 20)), Color("a95e38"))
+		draw_line(pos + Vector2(-10, -16), pos + Vector2(10, -16), Color("e2bd75"), 3)
+		draw_line(pos + Vector2(-9, -7), pos + Vector2(9, -7), Color("e2bd75"), 3)
+		return
 	draw_rect(Rect2(pos + Vector2(-11, -22), Vector2(22, 20)), Color("b7c8ca"))
 	draw_line(pos + Vector2(0, -20), pos + Vector2(0, -4), Color("718c92"), 3)
 	draw_line(pos + Vector2(-13, -21), pos + Vector2(13, -21), CREAM, 4)

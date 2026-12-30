@@ -6,7 +6,7 @@ const SHIELD_BOUNDARY_EPSILON: float = 0.000001
 
 
 static func initial() -> Dictionary:
-	return {"crowbar": "", "sword": "", "iron": "", "shield": "", "spear": "", "field_bag": ""}
+	return {"crowbar": "", "sword": "", "iron": "", "station_riot": "", "shield": "", "spear": "", "field_bag": ""}
 
 
 static func person(world: RefCounted, id: String) -> Dictionary:
@@ -18,9 +18,9 @@ static func person(world: RefCounted, id: String) -> Dictionary:
 	return {}
 
 
-const GATED: Array[String] = ["field_bag", "spear", "crowbar", "sword", "iron", "shield"]
+const GATED: Array[String] = ["field_bag", "spear", "crowbar", "sword", "iron", "station_riot", "shield"]
 ## Everything `world.unlocks` may hold: gated gear plus the firearm.
-const UNLOCKABLE: Array[String] = ["field_bag", "spear", "crowbar", "sword", "iron", "shield", "firearm"]
+const UNLOCKABLE: Array[String] = ["field_bag", "spear", "crowbar", "sword", "iron", "station_riot", "shield", "firearm"]
 
 
 ## Items unlocked in an area stay unlocked after leaving it, through `world.unlocks`.
@@ -31,6 +31,8 @@ static func unlocked(world: RefCounted, id: String) -> bool:
 		return Facility.state(world, "clinic").looted
 	if id == "spear":
 		return Facility.state(world, "hardware").looted
+	if id == "station_riot":
+		return Facility.state(world, "munitions").looted
 	return Facility.state(world, "garage").looted if id == "crowbar" else world.workshop.armour_done
 
 
@@ -46,7 +48,22 @@ static func stats(world: RefCounted, a: Dictionary) -> Dictionary:
 
 
 static func protected(world: RefCounted, a: Dictionary) -> bool:
-	return world.equipment.iron == a.id
+	return not body(world, a).is_empty()
+
+
+## The unique armour instance occupying this person's one body slot, if any.
+static func body(world: RefCounted, a: Dictionary) -> String:
+	for id: String in ["iron", "station_riot"]:
+		if world.equipment[id] == a.id:
+			return id
+	return ""
+
+
+static func body_damage_multiplier(world: RefCounted, a: Dictionary) -> float:
+	var item: String = body(world, a)
+	if item == "station_riot":
+		return float(world.catalog.equipment.protection.station_riot.damage_multiplier)
+	return float(world.balance.armour_damage_multiplier) if item == "iron" else 1.0
 
 
 static func shielded(world: RefCounted, a: Dictionary) -> bool:
@@ -57,7 +74,7 @@ static func shielded(world: RefCounted, a: Dictionary) -> bool:
 static func incoming_damage(world: RefCounted, a: Dictionary, source: Vector2, damage: float) -> float:
 	var result: float = damage
 	if protected(world, a):
-		result *= float(world.balance.armour_damage_multiplier)
+		result *= body_damage_multiplier(world, a)
 	if shielded(world, a):
 		var toward_source: Vector2 = a.pos.direction_to(source)
 		var minimum_dot: float = cos(deg_to_rad(SHIELD_HALF_ANGLE_DEGREES)) - SHIELD_BOUNDARY_EPSILON
@@ -67,13 +84,18 @@ static func incoming_damage(world: RefCounted, a: Dictionary, source: Vector2, d
 
 
 static func speed(world: RefCounted, a: Dictionary) -> float:
-	return float(world.balance.armour_speed_multiplier) if protected(world, a) else 1.0
+	if body(world, a) == "station_riot":
+		return float(world.catalog.equipment.protection.station_riot.speed_multiplier)
+	return float(world.balance.armour_speed_multiplier) if body(world, a) == "iron" else 1.0
 
 
 static func description(world: RefCounted, a: Dictionary) -> String:
 	var result: String = "Noncombatant" if a.id == "ellis" else world.catalog.equipment.weapons[weapon(world, a)].name
-	if protected(world, a):
+	var body_item: String = body(world, a)
+	if body_item == "iron":
 		result += " + iron"
+	elif body_item == "station_riot":
+		result += " + Riot vest"
 	if shielded(world, a):
 		result += " + shield"
 	if world.equipment.field_bag == a.id:
@@ -103,7 +125,7 @@ static func equip(world: RefCounted, actor_id: String, slot: String, item: Strin
 	if actor_id == "ellis" and slot == "weapon":
 		world.note("Ellis does not use weapons. Assign useful work instead.")
 		return false
-	var valid: bool = (slot == "weapon" and item in ["bat", "crowbar", "sword", "spear"]) or (slot == "protection" and item in ["none", "iron"]) or (slot == "shield" and item in ["none", "shield", "field_bag"])
+	var valid: bool = (slot == "weapon" and item in ["bat", "crowbar", "sword", "spear"]) or (slot == "protection" and item in ["none", "iron", "station_riot"]) or (slot == "shield" and item in ["none", "shield", "field_bag"])
 	if not valid or not unlocked(world, item):
 		world.note("That equipment has not been recovered and restored.")
 		return false
@@ -114,7 +136,7 @@ static func equip(world: RefCounted, actor_id: String, slot: String, item: Strin
 		world.note("Return that unique item to the bench from its current wearer first.")
 		return false
 	for id: String in world.equipment:
-		var same_slot: bool = (slot == "weapon" and id in ["crowbar", "sword", "spear"]) or (slot == "protection" and id == "iron") or (slot == "shield" and id in ["shield", "field_bag"])
+		var same_slot: bool = (slot == "weapon" and id in ["crowbar", "sword", "spear"]) or (slot == "protection" and id in ["iron", "station_riot"]) or (slot == "shield" and id in ["shield", "field_bag"])
 		if same_slot and world.equipment[id] == actor_id:
 			world.equipment[id] = ""
 	if world.equipment.has(item):

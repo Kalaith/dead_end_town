@@ -160,6 +160,6 @@ static func _pool_tick(world: RefCounted, s: Dictionary, config: Dictionary) -> 
 		world.spit_hits[person.id] = world.elapsed
 		var damage: float = float(config.pool_damage)
 		if Equipment.protected(world, person):
-			damage *= float(world.balance.armour_damage_multiplier)
+			damage *= Equipment.body_damage_multiplier(world, person)
 		person.hp = maxf(0.0, float(person.hp) - damage)
 		person.flash = 0.18

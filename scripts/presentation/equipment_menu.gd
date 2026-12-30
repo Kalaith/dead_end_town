@@ -26,18 +26,18 @@ func refresh(world: RefCounted) -> void:
 		row.label.tooltip_text = reason
 		for slot: String in ["weapon", "protection", "shield"]:
 			var picker: OptionButton = row[slot]
-			var signature: String = JSON.stringify([world.equipment, world.workshop.armour_done, Facility.state(world, "garage").looted, Facility.state(world, "hardware").looted, Facility.state(world, "clinic").looted, reason])
+			var signature: String = JSON.stringify([world.equipment, world.unlocks, world.workshop.armour_done, Facility.state(world, "garage").looted, Facility.state(world, "hardware").looted, Facility.state(world, "clinic").looted, Facility.state(world, "munitions").looted, reason])
 			if picker.get_meta("signature", "") == signature:
 				continue
 			picker.set_meta("signature", signature)
 			picker.clear()
 			picker.disabled = not reason.is_empty() or (a.id == "ellis" and slot == "weapon")
 			picker.tooltip_text = reason if not reason.is_empty() else "Change " + ("off-hand" if slot == "shield" else slot) + " at the bench"
-			var ids: Array = ["bat", "crowbar", "sword", "spear"] if slot == "weapon" else (["none", "iron"] if slot == "protection" else ["none", "shield", "field_bag"])
+			var ids: Array = ["bat", "crowbar", "sword", "spear"] if slot == "weapon" else (["none", "iron", "station_riot"] if slot == "protection" else ["none", "shield", "field_bag"])
 			for id: String in ids:
 				if not Equipment.unlocked(world, id):
 					continue
-				var label: String = "No " + ("off-hand" if slot == "shield" else slot) if id == "none" else (world.catalog.equipment.weapons[id].name if slot == "weapon" else id.replace("_", " ").capitalize())
+				var label: String = "No " + ("off-hand" if slot == "shield" else slot) if id == "none" else (world.catalog.equipment.weapons[id].name if slot == "weapon" else world.catalog.equipment.protection[id].name if id == "station_riot" else id.replace("_", " ").capitalize())
 				var owner: String = str(world.equipment.get(id, ""))
 				if not owner.is_empty() and owner != a.id:
 					label += " (in use)"
@@ -50,8 +50,13 @@ func refresh(world: RefCounted) -> void:
 				if (slot == "weapon" and Equipment.weapon(world, a) == id) or (slot != "weapon" and ((id == "none" and not world.equipment.values().has(a.id)) or owner == a.id)):
 					picker.select(index)
 			if slot != "weapon":
-				var gear: String = "iron" if slot == "protection" else "field_bag" if world.equipment.field_bag == a.id else "shield"
-				var selected: String = gear if world.equipment[gear] == a.id else "none"
+				var selected: String = "none"
+				if slot == "protection":
+					selected = Equipment.body(world, a)
+					if selected.is_empty():
+						selected = "none"
+				else:
+					selected = "field_bag" if world.equipment.field_bag == a.id else "shield" if world.equipment.shield == a.id else "none"
 				for index: int in range(picker.item_count):
 					if picker.get_item_metadata(index) == selected:
 						picker.select(index)

@@ -38,6 +38,13 @@
         "cone": 0.75,
         "targets": 1
       }
+    },
+    "protection": {
+      "station_riot": {
+        "name": "Riot vest",
+        "damage_multiplier": 0.65,
+        "speed_multiplier": 0.9
+      }
     }
   },
   "slice": {
