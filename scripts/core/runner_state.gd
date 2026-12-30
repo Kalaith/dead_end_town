@@ -27,7 +27,9 @@ static func valid(z: Dictionary, catalog: Dictionary) -> bool:
 	var config: Variant = catalog.zombies.types.get(z.get("kind", catalog.zombies.default))
 	if not config is Dictionary or not config.has("lunge_range"):
 		return not z.has("runner")
-	if not z.get("runner") is Dictionary:
+	if not z.has("runner"):
+		return true
+	if not z.runner is Dictionary:
 		return false
 	var state: Dictionary = z.runner
 	if state.get("phase") not in ["idle", "tell", "dash", "recover"]:
@@ -63,6 +65,7 @@ static func migrate(data: Dictionary, catalog: Dictionary) -> bool:
 			z.kind = "runner"
 			z.name = "Runner"
 			z.hp = minf(float(z.hp), float(catalog.zombies.types.runner.health))
-		if z.get("kind") == "runner" and not z.has("runner"):
+		var kind_id: String = str(z.get("kind", catalog.zombies.default))
+		if catalog.zombies.types.has(kind_id) and catalog.zombies.types[kind_id].has("lunge_range") and not z.has("runner"):
 			z.runner = Runner.initial()
 	return true

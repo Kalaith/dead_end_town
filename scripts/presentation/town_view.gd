@@ -347,6 +347,8 @@ func _actor(a: Dictionary, zombie: bool) -> void:
 	if zombie and a.get("kind") == "spitter":
 		draw_circle(pos + Vector2(0, -19), 7, Color("b8c95a"))
 		draw_arc(pos + Vector2(0, -19), 7, 0, TAU, 12, INK, 2)
+	if zombie and a.get("kind") == "breaker":
+		_breaker_brace(a)
 	if zombie and a.get("kind") == "runner":
 		# Narrow shoulders and a forward diagonal sash identify it without colour.
 		draw_line(pos + Vector2(-6, -22), pos + Vector2(6, -3), CREAM, 3)
@@ -458,16 +460,29 @@ func _runner_tell(a: Dictionary) -> void:
 		return
 	var direction := Vector2(float(state.dx), float(state.dy))
 	var config: Dictionary = ZombieTypes.kind(world.catalog, a)
+	var breaker: bool = a.get("kind") == "breaker"
 	var length: float = float(config.lunge_distance) if state.phase == "tell" else float(state.distance)
 	var end: Vector2 = a.pos + direction * length
 	for side: float in [-1.0, 1.0]:
-		var offset: Vector2 = direction.orthogonal() * 15 * side
-		draw_line(a.pos + offset, end + offset, INK, 5)
-		draw_line(a.pos + offset, end + offset, CREAM, 2)
+		var offset: Vector2 = direction.orthogonal() * (22.0 if breaker else 15.0) * side
+		draw_line(a.pos + offset, end + offset, INK, 7 if breaker else 5)
+		draw_line(a.pos + offset, end + offset, CREAM, 3 if breaker else 2)
 		draw_line(end, end - direction * 13 + offset, CREAM, 3)
 	if state.phase == "tell":
-		_text(a.pos + Vector2(-25, -57), "LUNGE", 13, CREAM)
-		_meter(a.pos + Vector2(-22, -50), 44, 1.0 - float(state.left) / float(config.lunge_tell), CREAM)
+		_text(a.pos + Vector2(-25, -57), "BRACE" if breaker else "LUNGE", 13, CREAM)
+		_meter(a.pos + Vector2(-30, -50), 60 if breaker else 44, 1.0 - float(state.left) / float(config.lunge_tell), CREAM)
+
+
+func _breaker_brace(a: Dictionary) -> void:
+	var direction: Vector2 = a.facing.normalized()
+	if direction.is_zero_approx():
+		direction = Vector2.RIGHT
+	var side: Vector2 = direction.orthogonal()
+	var anchor: Vector2 = a.pos - direction * 8 + Vector2(0, 2)
+	draw_line(anchor - side * 16, anchor + direction * 18, Color("3c414b"), 9)
+	draw_line(anchor + side * 16, anchor + direction * 18, Color("3c414b"), 9)
+	draw_line(anchor - side * 16, anchor + direction * 18, Color("b6bbc2"), 3)
+	draw_line(anchor + side * 16, anchor + direction * 18, Color("b6bbc2"), 3)
 
 
 func _screecher_tell(a: Dictionary) -> void:

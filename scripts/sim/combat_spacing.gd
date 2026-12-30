@@ -114,6 +114,8 @@ static func _charge_lanes(world: RefCounted) -> Array[Dictionary]:
 	for z: Dictionary in world.zombies:
 		if float(z.hp) <= 0 or not ZombieTypes.charges(world.catalog, z):
 			continue
+		if not z.has("runner"):
+			continue
 		if z.runner.phase not in ["tell", "dash"]:
 			continue
 		var direction := Vector2(float(z.runner.dx), float(z.runner.dy)).normalized()

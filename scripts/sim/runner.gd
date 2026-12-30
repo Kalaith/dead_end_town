@@ -9,6 +9,8 @@ static func initial() -> Dictionary:
 
 
 static func interrupt(world: RefCounted, z: Dictionary) -> void:
+	if not z.has("runner"):
+		return
 	if ZombieTypes.charges(world.catalog, z) and z.runner.phase in ["tell", "dash"] and not bool(ZombieTypes.kind(world.catalog, z).get("uninterruptible", false)):
 		_recover(world, z)
 
@@ -26,6 +28,8 @@ static func _recover(world: RefCounted, z: Dictionary) -> void:
 static func step(world: RefCounted, z: Dictionary, target: Dictionary, dt: float) -> bool:
 	if not ZombieTypes.charges(world.catalog, z):
 		return false
+	if not z.has("runner"):
+		z.runner = initial()
 	var state: Dictionary = z.runner
 	var config: Dictionary = ZombieTypes.kind(world.catalog, z)
 	state.retry = maxf(0.0, float(state.retry) - dt)
@@ -35,6 +39,12 @@ static func step(world: RefCounted, z: Dictionary, target: Dictionary, dt: float
 			state.phase = "idle"
 		return true
 	if state.phase == "tell":
+		if bool(config.get("lunge_lock_at_end", false)) and not target.is_empty() and world.routes.line_clear(z.pos, target.pos):
+			var aim: Vector2 = z.pos.direction_to(target.pos)
+			if not aim.is_zero_approx():
+				state.dx = aim.x
+				state.dy = aim.y
+				z.facing = aim
 		state.left = maxf(0.0, float(state.left) - dt)
 		if float(state.left) <= 0:
 			state.phase = "dash"
@@ -74,13 +84,14 @@ static func _dash(world: RefCounted, z: Dictionary, dt: float) -> void:
 				return
 		for person: Dictionary in [world.player] + world.survivors:
 			if float(person.hp) > 0 and next.distance_to(person.pos) < 29 and world.routes.line_clear(z.pos, person.pos):
-				var damage: float = float(config.damage)
+				var damage: float = float(config.get("lunge_damage", config.damage))
 				if Equipment.protected(world, person):
 					damage *= float(world.balance.armour_damage_multiplier)
 				if Equipment.shielded(world, person) and person.facing.dot(person.pos.direction_to(z.pos)) > 0.2:
 					damage *= float(world.balance.shield_damage_multiplier)
 				person.hp = maxf(0.0, float(person.hp) - damage)
 				person.flash = 0.18
+				_displace_person(world, z, person, direction, float(config.get("lunge_knockback", 0.0)))
 				_recover(world, z)
 				return
 		z.pos = next
@@ -88,3 +99,20 @@ static func _dash(world: RefCounted, z: Dictionary, dt: float) -> void:
 		travel -= stride
 	if float(state.distance) <= 0.0001:
 		_recover(world, z)
+
+
+static func _displace_person(world: RefCounted, source: Dictionary, person: Dictionary, direction: Vector2, distance: float) -> void:
+	var remaining: float = maxf(0.0, distance)
+	while remaining > 0.0001:
+		var stride: float = minf(4.0, remaining)
+		var next: Vector2 = person.pos + direction * stride
+		if not world.routes.walkable(next) or not world.routes.line_clear(person.pos, next):
+			return
+		for other: Dictionary in [world.player] + world.survivors:
+			if other.id != person.id and float(other.hp) > 0 and next.distance_to(other.pos) < 29:
+				return
+		for other: Dictionary in world.zombies:
+			if other.id != source.id and float(other.hp) > 0 and next.distance_to(other.pos) < 22:
+				return
+		person.pos = next
+		remaining -= stride
